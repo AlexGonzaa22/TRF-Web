@@ -6,6 +6,7 @@ Index of `02-DOCS/wiki/` content. One line per artifact, newest work first.
 
 | Artifact | Path |
 | --- | --- |
+| Spec — Frontend polish 2 (text scale · connection dot · copy screen, clarified; plan + implementation pending) | `02-DOCS/wiki/sdd/specs/frontend-polish-2.md` |
 | Progress ledger — Frontend quality pass (T001–T007 loop, append-only) | `02-DOCS/wiki/sdd/progress/frontend-quality-pass.md` |
 | Verification — Frontend quality pass (per-AC table AC1–AC10; static done, live pass pending operator) | `02-DOCS/wiki/sdd/verifications/frontend-quality-pass-2026-12-02.md` |
 | Analyze — Frontend quality pass (consistency gate, GATE: PASS — F1–F5 resolved 2026-12-02) | `02-DOCS/wiki/sdd/analysis/frontend-quality-pass.md` |
@@ -26,4 +27,5 @@ Index of `02-DOCS/wiki/` content. One line per artifact, newest work first.
 
 | Artifact | Path |
 | --- | --- |
+| 2026-12-02 — frontend-polish-2: spec written + clarified (text scale · connection dot · copy screen); plan + implementation deferred (day closed) | `02-DOCS/raw/worklog/2026-12-02-frontend-polish-2.md` |
 | 2026-12-02 — frontend-quality-pass: analyze gate PASSED → implementation T001–T005 committed + T006/T007 static (live pass pending operator) | `02-DOCS/raw/worklog/2026-12-02-frontend-quality-pass.md` |
