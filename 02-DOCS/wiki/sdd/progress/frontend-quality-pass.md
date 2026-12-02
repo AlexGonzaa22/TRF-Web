@@ -82,3 +82,50 @@ restarts: a task recorded `status: complete` here is DONE — never re-dispatch 
 - decision: kept the light-theme accent at the mandated Velocity blue `#3C88C8`
   (AGENTS.md design intent) and met 4.5:1 by choosing a dark `--accent-fg`
   `#05121e` rather than darkening the blue — passes while honoring the design.
+
+## T004 — 2026-12-02
+- status: complete
+- red: pre-edit, AC2/AC9 unmet — no ≥44px floor on any of the 7 interactive element
+  types (`.rf-field`/`.rf-button`/`.rf-menuitem`; `.modern-row`/`.modern-field`/
+  `.modern-menu-choice`/`.modern-action`) and no safe-area handling anywhere;
+  `viewport-fit=cover` absent from both HTML shells
+- green: `node --check` exit 0 on app.js, modern.js, velocity-shim.js,
+  web_trf_parser.js; 7 touch-target floors present (style.css:145/161/190
+  `min-height: 44px` on `.rf-field`/`.rf-button`/`.rf-menuitem`; modern.css:23/40
+  `min-height: clamp(44px, 4.5vw, 52px)` on `.modern-row`/`.modern-field`;
+  modern.css:62/84 `min-height: 44px` on `.modern-menu-choice`/`.modern-action`);
+  2 inline 44×44 menu toggles (app.js, modern.js); safe-area consolidated to a
+  single `body` offset (style.css:62-63 `padding-top/bottom: env(safe-area-inset-*)`)
+  for all in-flow content + fixed-menu own offset (app.js:53-54, modern.js:85-86) +
+  `viewport-fit=cover` in both shells (index.html:5, modern.html:5);
+  `rf-raw-input` confirmed vestigial (definition-only, never instantiated — left
+  unsized); `.rf-raw` untouched (`#000`/`#33ff33`)
+- files: frontend/style.css, frontend/modern.css, frontend/app.js, frontend/modern.js,
+  frontend/index.html, frontend/modern.html
+- risk: tier 1 (default class on the six task paths, scoped run) — 1 reviewer,
+  human approval not required
+- review: 1 reviewer, inline adversarial (fresh-context subagents unavailable this
+  session — user constraint) → 1 finding, 1 fixed. The finding: the legacy page's
+  menu items are built by `createMenuItem` (app.js) with inline styling and never
+  got the `.rf-menuitem` class, so the new `min-height: 44px` did not apply to them
+  (computed ~41px; theme sub-buttons ~39px — under the AC2 floor). Fixed by adding
+  `button.className = "rf-menuitem"` (app.js:86); inline styles still override every
+  other property, so the only net effect is the height floor (+ :active feedback),
+  no visual regression. Also consolidated the safe-area offsets onto `body` to avoid
+  the regression `viewport-fit=cover` would otherwise cause (`.rf-header`/
+  `.modern-header` under the notch when the status banner is hidden in the connected
+  state) and to remove a top-inset double-count when banner and screen are both
+  visible.
+- controls: tests N/A (no runner configured) · build ✅ (node --check ×4 exit 0) ·
+  security ✅ (CSS + menu class + safe-area only; no input/authz/secrets touched;
+  `.rf-raw` raw palette unchanged) · traceability ✅ (AC2 + AC9) · frozen file ✅
+  (sha256 `40af798d…a8879` == T001 baseline, byte-identical)
+- decision: (1) AC2 width — single-item targets are `width: 100%` / `flex: 1` and
+  clear 44px on real device widths; the multi-action modern footer (`.modern-action`,
+  variable host-driven count) is guaranteed **height-only** via `min-height: 44px`
+  rather than a forced `min-width: 44px`, which would push total width past a narrow
+  phone's viewport and cause horizontal overflow — the spec's pre-authorized
+  height-only fallback (plan §7-risk-3 "never field widths"), recorded here per the
+  spec's Points to clarify #5. (2) safe-area — one global `body` inset for in-flow
+  content (banner/header/footers) with the fixed menu offsetting itself; this keeps
+  the header clear of the notch once `viewport-fit=cover` extends the layout under it.

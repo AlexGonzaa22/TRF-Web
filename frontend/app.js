@@ -50,8 +50,8 @@
 
     var menuRoot = document.createElement("div");
     menuRoot.style.position = "fixed";
-    menuRoot.style.top = "12px";
-    menuRoot.style.right = "12px";
+    menuRoot.style.top = "calc(12px + env(safe-area-inset-top, 0px))";
+    menuRoot.style.right = "calc(12px + env(safe-area-inset-right, 0px))";
     menuRoot.style.zIndex = "10000";
     menuRoot.style.font = "inherit";
 
@@ -83,6 +83,7 @@
     function createMenuItem(label) {
         var button = document.createElement("button");
         button.type = "button";
+        button.className = "rf-menuitem";
         button.textContent = label;
         button.style.display = "block";
         button.style.width = "100%";

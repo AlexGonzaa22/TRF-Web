@@ -82,8 +82,8 @@
     var menuRoot = document.createElement("div");
     menuRoot.id = "modern-menu";
     menuRoot.style.position = "fixed";
-    menuRoot.style.top = "12px";
-    menuRoot.style.right = "12px";
+    menuRoot.style.top = "calc(12px + env(safe-area-inset-top, 0px))";
+    menuRoot.style.right = "calc(12px + env(safe-area-inset-right, 0px))";
     menuRoot.style.zIndex = "10000";
 
     var menuToggle = document.createElement("button");

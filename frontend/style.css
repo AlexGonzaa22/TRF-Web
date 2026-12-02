@@ -56,6 +56,11 @@ body {
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
+    /* AC9: single global safe-area offset for all in-flow content (banner, header,
+       footers) once viewport-fit=cover extends the layout under the notch. The
+       fixed menu offsets itself separately (app.js / modern.js). */
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 #status {
@@ -137,7 +142,7 @@ body {
     font-size: 16px;
     line-height: 1.25;
     min-width: 3ch;
-    min-height: 2.3em;
+    min-height: 44px;
     vertical-align: middle;
 
     font-weight: 700;}
@@ -153,6 +158,7 @@ body {
     border: 0;
     border-radius: 6px;
     padding: 12px 8px;
+    min-height: 44px;
     font-size: 15px;
     width: 100%;
     cursor: pointer;
@@ -181,6 +187,7 @@ body {
     border: 1px solid var(--menu-item-border);
     border-radius: 6px;
     padding: 14px 12px;
+    min-height: 44px;
     font-size: 16px;
     width: 100%;
     cursor: pointer;
