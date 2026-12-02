@@ -35,14 +35,50 @@
     proxyInput.style.pointerEvents = "none";
     document.body.appendChild(proxyInput);
 
+    // T005 send gate: closed by default (fail-safe). Only the `connected` state
+    // opens it, so no frame reaches the host during connecting/reconnecting.
+    var gateActive = false;
+
     function send(msg) {
-        if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg));
+        if (gateActive && socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg));
     }
 
     function setStatus(text, connected) {
         statusEl.textContent = text;
         statusEl.hidden = !!connected;
         statusEl.className = connected ? "ok" : "err";
+    }
+
+    // T005 connection state machine (plan §3, AC3/AC4/AC7), applied locally to
+    // this client's socket (no shim, no new global). `connected` is the only
+    // sending state; setState is idempotent and adds no timers — the existing
+    // onclose backoff stays the sole retry chain.
+    var connState = "connecting";
+
+    function toggleHostControls(enabled) {
+        var fields = root.querySelectorAll("input");
+        for (var i = 0; i < fields.length; i++) fields[i].readOnly = !enabled;
+        var buttons = root.querySelectorAll("button");
+        for (var j = 0; j < buttons.length; j++) buttons[j].disabled = !enabled;
+        if (!enabled && document.activeElement && document.activeElement.classList &&
+            document.activeElement.classList.contains("modern-field")) {
+            document.activeElement.blur();
+        }
+    }
+
+    function setState(next) {
+        if (next === connState) return; // idempotent
+        connState = next;
+        var connected = (next === "connected");
+        if (connected) {
+            setStatus("Conectado", true);
+        } else if (next === "connecting") {
+            setStatus("Conectando…", false);
+        } else { // reconnecting | error — session may be lost; host re-entry
+            setStatus("Conexión perdida — reconectando…", false);
+        }
+        gateActive = connected;
+        toggleHostControls(connected);
     }
 
     function getSessionId() {
@@ -195,7 +231,7 @@
         window.rfSocket = socket;
         socket.onopen = function () {
             reconnectDelay = 1000;
-            setStatus("Conectado", true);
+            setState("connected");
         };
         socket.onmessage = function (event) {
             var msg;
@@ -204,7 +240,7 @@
             else if (msg.type === "error") setStatus(msg.text, false);
         };
         socket.onclose = function () {
-            setStatus("Conexión perdida — reconectando…", false);
+            setState("reconnecting");
             window.setTimeout(connect, reconnectDelay);
             reconnectDelay = Math.min(reconnectDelay * 2, 10000);
         };

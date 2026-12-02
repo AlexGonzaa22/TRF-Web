@@ -238,6 +238,40 @@
         statusEl.hidden = !!ok;
     }
 
+    // T005 connection state machine (plan §3, AC3/AC4/AC7). States:
+    // connecting | connected | reconnecting | error. `connected` is the only
+    // state that sends. setState is idempotent (same state is a no-op) and adds
+    // no timers — the existing onclose backoff stays the sole retry chain.
+    var connState = "connecting";
+
+    function toggleHostControls(enabled) {
+        var screenRoot = document.getElementById("screen");
+        if (!screenRoot) return;
+        var fields = screenRoot.querySelectorAll("input.rf-field");
+        for (var i = 0; i < fields.length; i++) fields[i].readOnly = !enabled;
+        var buttons = screenRoot.querySelectorAll("button");
+        for (var j = 0; j < buttons.length; j++) buttons[j].disabled = !enabled;
+        if (!enabled && document.activeElement && document.activeElement.classList &&
+            document.activeElement.classList.contains("rf-field")) {
+            document.activeElement.blur();
+        }
+    }
+
+    function setState(next) {
+        if (next === connState) return; // idempotent
+        connState = next;
+        var connected = (next === "connected");
+        if (connected) {
+            setStatus(rawMode ? "Conectado (bruto), esperando pantalla…" : "Conectado", true);
+        } else if (next === "connecting") {
+            setStatus("Conectando…", false);
+        } else { // reconnecting | error — session may be lost; host re-entry
+            setStatus("Conexión perdida — reconectando…", false);
+        }
+        if (typeof RF !== "undefined" && RF.sendGate) RF.sendGate(connected);
+        toggleHostControls(connected);
+    }
+
     function getToken() {
         if (token) return token;
         var fromUrl = new URLSearchParams(location.search).get("token");
@@ -280,7 +314,7 @@
 
         socket.onopen = function () {
             console.info("RF session: websocket open", activeSessionId);
-            setStatus(rawMode ? "Conectado (bruto), esperando pantalla\u2026" : "Conectado", true);
+            setState("connected");
             reconnectDelay = 1000;
         };
         socket.onmessage = function (ev) {
@@ -291,7 +325,7 @@
         };
         socket.onclose = function (ev) {
             console.warn("RF session: websocket closed", activeSessionId, ev.code, ev.reason);
-            setStatus("Conexi\u00f3n perdida \u2014 reconectando\u2026", false);
+            setState("reconnecting");
             setTimeout(connect, reconnectDelay);
             reconnectDelay = Math.min(reconnectDelay * 2, 10000);
         };

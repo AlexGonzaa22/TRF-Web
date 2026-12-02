@@ -13,6 +13,9 @@
     "use strict";
 
     var pendingFocus = null;
+    // AC4 send gate: closed by default (fail-safe) so nothing reaches the host
+    // until app.js opens it on the connected state. app.js flips it via RF.sendGate.
+    var gateActive = false;
 
     function makeEl(tag, cls, text) {
         var e = document.createElement(tag);
@@ -187,9 +190,14 @@
 
     global.RF = {
         send: function (msg) {
-            if (global.rfSocket && global.rfSocket.readyState === 1) {
+            // Gate (state) AND socket-open: both must hold or the frame is dropped
+            // silently — nothing on the wire, nothing queued (plan §3, AC4).
+            if (gateActive && global.rfSocket && global.rfSocket.readyState === 1) {
                 global.rfSocket.send(JSON.stringify(msg));
             }
+        },
+        sendGate: function (active) {
+            gateActive = !!active;
         },
         sendCommand: function (cmd) {
             if (!cmd) return;
