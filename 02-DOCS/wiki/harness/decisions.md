@@ -3,3 +3,4 @@
 - Accepted plan `19e92c683bbb1584b5afda8cbb3c766f5f7522f8b52686fbfe0f984f2c7e00b8`.
 - Project kind: software.
 - SDD: selected.
+- 2026-12-02 — Analyze gate `frontend-quality-pass`: user decided `/modern` is in scope and approved fixing F2–F5; gate flipped BLOCKED → PASS. Detail: `02-DOCS/wiki/sdd/decisions.md` (entry 2026-12-02) and worklog `02-DOCS/raw/worklog/2026-12-02-frontend-quality-pass.md`.

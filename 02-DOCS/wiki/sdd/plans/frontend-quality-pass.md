@@ -12,7 +12,7 @@ status: draft
 # Plan — Frontend quality pass
 
 > Spec: [../specs/frontend-quality-pass.md](../specs/frontend-quality-pass.md) · Constitution: [../constitution.md](../constitution.md) · Status: draft
-> Last updated: 2026-12-02
+> Last updated: 2026-12-02 (analyze F1, user decision "Incluirlo": `/modern` in scope — `modern.js`/`modern.css` added to §2/§3/§5/§6/§7 and tasks T002–T006)
 
 ## 0. Global Constraints
 
@@ -43,29 +43,34 @@ Every task in this plan carries these verbatim — an isolated implementer sees 
 ## 2. Architecture
 
 ```text
-[ app.js — app client ] (INTERNAL, changed)
+[ app.js — app client, page / ] (INTERNAL, changed)
   socket lifecycle · connection state machine · menu (copy/actions)
   render pipeline (renderScreen) · keyboard capture
       | setState(state) + DOM enable/disable
       v
 [ velocity-shim.js — shim ] (INTERNAL, changed)
   WebScreen / Field / Table / Button / Footer DOM components
-  RF.* send path = the single send gate
+  RF.* send path = the send gate for this page
       | RF API — surface unchanged
       v
 [ velocity_table_pares.javascript ] (EXTERNAL, FROZEN)
   renders on ParseScreen via the shim; never sees the state machine
       | wire: text / key / raw
-      v
-[ backend/main.py ] (EXTERNAL, UNCHANGED)
+      |                                    |
+      v                                    v
+[ modern.js — /modern client ] (INTERNAL, changed)   [ backend/main.py ] (EXTERNAL, UNCHANGED)
+  own socket + send path (readyState-gated) ·         shared Telnet/WS server
+  menu (copy) · status handling · same wire
 ```
 
-- **app.js** (internal) — owns the socket, the connection state machine, the menu, rendering and keyboard; the only place a connection attempt is started.
-- **velocity-shim.js** (internal) — owns the DOM components and the send path; enforces the send gate; keeps the `RF.*` API surface identical.
+- **app.js** (internal) — owns the socket, the connection state machine, the menu, rendering and keyboard on the legacy page; the only place a connection attempt is started there.
+- **velocity-shim.js** (internal) — owns the DOM components and the send path on the legacy page; enforces the send gate; keeps the `RF.*` API surface identical.
 - **style.css** (internal) — owns theming: CSS tokens for both themes, contrast, focus ring, read-only distinction, touch sizing, safe-area offsets; the raw palette stays fixed.
 - **index.html** (internal) — page shell: initial status text in Spanish, script order unchanged.
+- **modern.js** (internal, in scope since 2026-12-02) — the `/modern` client: owns that page's socket, its send path (already dropped while the socket is closed), its menu copy and status handling. It does **not** load the shim, so the same state/gate contract is applied locally there.
+- **modern.css** (internal, in scope since 2026-12-02) — `/modern` field/layout styles; already consumes the shared `style.css` tokens; the sub-44px `clamp()` floors (`.modern-row`, `.modern-field`, `.modern-action`) are raised in T004.
 - **velocity_table_pares.javascript** (external, frozen) — consumer of the shim API; byte-identical.
-- **backend/main.py** (external, unchanged) — Telnet/WS server.
+- **backend/main.py** (external, unchanged) — Telnet/WS server, shared by both pages.
 
 **Top architectural decision:** the connection state machine lives in `app.js` — the only component that owns the socket — and the shim enforces one **send gate** that every browser→host path funnels through. `app.js` toggles the state and the DOM (enable/disable); the gate is the behavioural backstop so "disabled" means *non-sending*, not merely styled (spec AC4: "truly non-sending, not merely styled disabled").
 
@@ -77,13 +82,15 @@ State model: `connecting | connected | reconnecting | error`. `connected` is the
 
 ```text
 app.setState(state: connecting|connected|reconnecting|error) -> DOM updated
+modern.setState(same) -> DOM updated         # /modern client (modern.js) — same 4-state contract
   - transitions: connecting->connected (socket open + first snapshot)
                  connected->reconnecting (socket close)
                  reconnecting->connected (reopen + fresh snapshot)
                  reconnecting->error (session lost; host's own re-entry shows)
                  error->connecting (retry via the existing connect path)
-  - invariant: exactly one connection-attempt chain at a time; no new timers
-    beyond the existing backoff (constitution 8)
+  - invariant: per page client (app.js for /, modern.js for /modern) —
+    exactly one connection-attempt chain at a time; no new timers beyond the
+    existing backoff (constitution 8); modern.js already has its own backoff
   - invariant: idempotent — setting the same state twice is a no-op
 ```
 
@@ -94,6 +101,9 @@ shim.RF.send(msg)            -> sent | dropped-silently
   - postcondition(dropped): nothing on the wire, nothing queued, no notice
   - invariant: ALL browser->host paths funnel through the gate —
     RF.send, RF.sendCommand, and the Field Enter-submit
+  - invariant: the /modern client (modern.js, no shim) applies the same gate
+    contract to its own send() path — socket-open check already exists there;
+    the state gate + visible state + control toggling are added (T005)
   - invariant: RF.* API surface unchanged; frozen file byte-identical (AC8)
 ```
 
@@ -144,8 +154,8 @@ No test runner exists (`config.yaml`: `strict_tdd: false`, `runners: []`) — th
 
 | Acceptance criterion | Level | Asserts | Fakes / mocks |
 | --- | --- | --- | --- |
-| spec AC1 (Spanish) | static + measured | no English UI literals remain in `app.js`/`index.html` strings the operator sees; menu/state text verified in DOM | live host for runtime state strings |
-| spec AC2 (44px) | measured | computed box of every interactive element ≥44×44 CSS px | device emulation in dev tools |
+| spec AC1 (Spanish) | static + measured | no English UI literals remain in `app.js`/`index.html`/`modern.js` strings the operator sees; menu/state text verified in DOM on **both pages** | live host for runtime state strings |
+| spec AC2 (44px) | measured | computed box of every interactive element ≥44×44 CSS px, **both pages** (legacy + `/modern`) | device emulation in dev tools |
 | spec AC3 (session survives) | e2e | Wi-Fi cut <60s and restored: host screen returns, no re-login, input re-enabled | a real Wi-Fi drop (host is real) |
 | spec AC4 (nothing sent) | e2e + static | no `text`/`key`/`raw` frames on the WS monitor while dropped; all send paths hit the gate (code trace) | Wi-Fi drop; WS frame monitor in dev tools |
 | spec AC5 (no re-render) | static | `renderScreen` stays the single render entry; no per-keystroke render path introduced (code review) | none |
@@ -161,10 +171,10 @@ No test runner exists (`config.yaml`: `strict_tdd: false`, `runners: []`) — th
 ## 6. Sequencing & dependencies
 
 1. **Baseline capture** — record sha256 of the frozen file + `node --check` results of all four browser scripts into the verification file — depends on: none — [serial, first]
-2. **Spanish copy** — menu labels, status/state strings, initial banner (`app.js`, `index.html`) — depends on: #1 — [parallelizable with #3]
+2. **Spanish copy** — menu labels, status/state strings, initial banner (`app.js`, `index.html`, `modern.js`) — depends on: #1 — [parallelizable with #3]
 3. **Theming & legibility** — CSS tokens for both themes, contrast, focus ring, read-only vs editable distinction; keep raw palette fixed (`style.css`, `velocity-shim.js` field styling) — depends on: #1 — [parallelizable with #2]
-4. **Touch targets & safe area** — ≥44px via padding/min-size, safe-area offsets on menu and banners (`style.css`, `app.js` menu layout) — depends on: #3 (same tokens, same files) — [serial after #3]
-5. **Connection state machine + send gate + control toggling** — `app.js` state owner, `velocity-shim.js` gate and enable/disable; Spanish state strings from #2 — depends on: #2, #3 — [serial]
+4. **Touch targets & safe area** — ≥44×44px via padding/min-size, safe-area offsets on menu and banners (`style.css`, `app.js` menu layout, `modern.css`) — including the two sub-44px `clamp()` floors in modern.css (`.modern-row`, `.modern-field`) — depends on: #3 (same tokens, same files) — [serial after #3]
+5. **Connection state machine + send gate + control toggling** — `app.js` state owner, `velocity-shim.js` gate and enable/disable; Spanish state strings from #2; the `/modern` client (`modern.js`) gets the same state contract on its own socket (its send path already drops while closed) — depends on: #2, #3 — [serial]
 6. **Live-host verification pass** — AC1/AC3/AC4/AC7 against the host; AC2/AC5/AC6/AC9/AC10 in dev tools; re-check AC8 hash; write the verification file — depends on: #2–#5 — [serial, last]
 
 - Parallel candidates (disjoint scope, no shared state): **#2 and #3** — different files and concerns; fan-out via the `parallel` phase is possible.
@@ -182,8 +192,52 @@ No test runner exists (`config.yaml`: `strict_tdd: false`, `runners: []`) — th
 | Contrast retune bleeds into the raw palette | Theme tokens applied to `.rf-raw` | Medium — raw view loses its terminal look (AC6) | Raw rule stays out of the token system; measured check in #6 |
 | Spanish copy work restructures the menu click handlers and breaks the synchronous proxy focus chain or the direct fullscreen request | Editing `app.js` menu in #2 | High on Android — soft keyboard / fullscreen silently die | Label-only edits inside the existing handlers; AC7 pass on a real phone in #6; review lens = §0 gesture-chain constraint |
 | Shared-file drift: the gate edit in `velocity-shim.js` changes the `RF.*` surface the frozen script depends on | Any #3/#5 change in the shim | Critical — legacy page breaks | API-surface check in review: exported names/signatures unchanged; AC8 hash of the frozen file; `node --check` gate on every task |
+| The `/modern` client's own socket handling diverges from `app.js` — two state owners, two gates — so AC4/AC3 hold on one page but not the other | T005 extending the state contract to `modern.js` | Medium — a defect visible only on `/modern` | Same 4-state contract + same gate contract on both clients (plan §3); T006 runs the WS monitor + control-disabling check **on both pages**; `node --check` on `modern.js`; AC1/AC2 checks run on both pages (T002/T004) |
 
 **Open decisions** (still genuinely undecided)
 
 - Exact palette hex values per theme — closes at #3, inside the §3 token contract (any values that meet the contrast bar are compliant).
 - AC2 fallback (narrow to "≥44px height") — closes at #6 if the alignment risk above triggers; the spec already pre-authorizes the narrowing.
+
+## Tasks
+<!-- generated by tasks on 2026-12-02; IDs are stable, do not renumber -->
+<!-- Risk tiers from `npx --no-install @ericrisco/rsc risk <paths>` on 2026-12-02 (policy: origin/main): docs tier 0, all frontend paths default tier 1 -->
+
+| ID | [P] | Task | Done-check | Depends-on | Trace | Risk |
+| --- | --- | --- | --- | --- | --- | --- |
+| T001 |  | Capture baseline: frozen-file sha256 + syntax-gate results into the verification file | `sha256sum frontend/velocity_table_pares.javascript` value recorded in `02-DOCS/wiki/sdd/verifications/frontend-quality-pass-2026-12-02.md` AND `node --check` exits 0 on `app.js`, `velocity-shim.js`, `web_trf_parser.js`, `modern.js` with results recorded | — | AC8 | 0 |
+| T002 | [P] | Translate menu, state and banner copy to Spanish in `app.js` / `index.html` / `modern.js` | `node --check` green on `app.js` AND `modern.js` AND English labels gone on both: `grep -cE 'Visual style\|Toggle Raw\|Velocity renderer\|Theme: \|"Keyboard"\|"Fullscreen"\|"Dark"\|"Light"' frontend/app.js frontend/modern.js` → 0 in both (case-sensitive; the lowercase `"dark"`/`"light"` localStorage values do not match, and `mobile-keyboard-proxy` no longer matches) AND Spanish present per file — legacy: "Estilo visual", "Oscuro", "Claro", "Teclado", "Ver bruto", "Pantalla completa"; /modern: "Renderizador Velocity", "Teclado", "Ver bruto", "Pantalla completa", "Oscuro"/"Claro" | T001 | AC1 | 1 |
+| T003 | [P] | Apply theme tokens, contrast, focus ring and read-only distinction; keep raw palette fixed (`style.css`, `velocity-shim.js`) | `node --check frontend/velocity-shim.js` green AND `style.css` still sets `.rf-raw` to `#000`/`#33ff33` AND devtools: body text ≥4.5:1 in both themes, focus ring ≥2px with ≥3:1 against field bg, read-only bg and text differ from editable — on **both pages** (`modern.css` already consumes the shared tokens: `.modern-field:focus` ring, `.is-readonly` distinction — verify, don't assume) | T001 | AC10 (+AC6) | 1 |
+| T004 |  | Size all interactive targets ≥44×44px (legacy + `/modern`) and offset menu/banners by safe areas (`style.css`, `app.js`, `modern.css`) | devtools: computed **width AND height** ≥44 CSS px on menu items, theme buttons, screen buttons and fields — both pages (raise the sub-44px `clamp()` floors in `modern.css`: `.modern-row`, `.modern-field`) — AND the height-only fallback applies **only if** padding demonstrably breaks host alignment, with the assumption re-recorded in the spec's Points to clarify (spec #5) AND menu/banner offsets include `env(safe-area-inset-*)` under notch emulation AND `node --check` green on edited scripts | T002, T003 | AC2, AC9 | 1 |
+| T005 |  | Implement the connection state machine, the send gate and control toggling (`app.js`, `velocity-shim.js`, `modern.js`) | `node --check` green on all three files AND code trace: `RF.send`, `RF.sendCommand` and the Field Enter-submit all funnel through the gate (legacy) AND the `/modern` client applies the same state+gate contract to its own socket — send path gated, host controls disabled while not connected (`modern.js` `send()` already checks `socket.readyState === OPEN`; add the state gate + visible state + control toggling) AND `setState` idempotent with no new timers on either client AND the `RF.*` exported surface unchanged AND frozen-file sha256 == T001 baseline | T004 | AC3, AC4, AC5, AC7 | 1 |
+| T006 |  | Run the live-host + devtools verification pass **on both pages** and fill the verification file | verification file holds a pass/fail row for AC1–AC10 (AC1/AC2/AC4 checked on `/` **and** `/modern`) AND the WS monitor shows no `text`/`key`/`raw` frames during the drop on both clients AND F1–F8, Escape, arrows, Tab, Enter, Backspace verified on the host AND the theme persists across reload AND the session id (`rf_session_id`) survives `/` ↔ `/modern` navigation AND frozen-file sha256 re-checked == T001 baseline | T002, T003, T004, T005 | AC1–AC10 | 0 |
+| T007 |  | All done-checks pass + the config verify commands green | every row above checked off; `config.yaml` verify commands (`node --check` ×4, `py_compile`, `--help`) all exit 0 | T001–T006 | all ACs | — |
+
+### Per-task Interfaces
+
+**T002 — Interfaces**
+- Produces (consumed by T005): the final Spanish state strings as literals in `app.js` — connecting: `Conectando…`; reconnecting: `Conexión perdida — reconectando…` (spec "What result they get" #1). T005 reuses these literals; it adds no new English strings. The same literals are used in `modern.js` (its `setStatus` calls).
+- Invariant: menu click handlers keep the synchronous proxy focus/blur and the direct `requestFullscreen()` call — label-only edits inside the existing handlers (plan §7 risk 5).
+
+**T003 — Interfaces**
+- Produces (consumed by T004): the CSS token set per plan §3 — `background, surface, text, accent, field-bg, field-ro-bg, field-ro-text, focus-ring` — in both theme scopes.
+- Invariant: the `.rf-raw` rule stays `#000`/`#33ff33` and is kept OUT of the token system (plan §7 risk 4).
+
+**T004 — Interfaces**
+- Consumes: T003 tokens; the T002 menu markup (label text only, structure unchanged); the sub-44px `clamp()` floors in `modern.css` (`.modern-row`, `.modern-field`).
+- Produces: ≥44×44 CSS px touch targets via `min-height`/padding/clamp-floor only — never grid tracks, field widths or the frozen file — on both pages; menu/banner offsets via `env(safe-area-inset-*)`.
+
+**T005 — Interfaces**
+- Consumes: T002 state strings; the unchanged `RF.*` surface; T003/T004 final field styling.
+- Carrier (analyze F5): the legacy gate rides on the shim's existing global surface (`RF.*`) — there is **no separate `shim` global**; `velocity-shim.js` exposes `RF`, `WebScreen`, `WLEvent`, `Keyboard`. The `/modern` client applies the same contract locally in `modern.js`: its `send()` already guards on `socket.readyState === WebSocket.OPEN`; add the state gate, the visible state banner and host-control toggling there (no shim, no new global).
+- Produces (contract verbatim in plan §3): `app.setState(state: connecting|connected|reconnecting|error)` idempotent, exactly one attempt chain, no new timers; `shim.sendGate(active: bool)` — every browser→host path (`RF.send`, `RF.sendCommand`, Field Enter) funnels through it; `app.toggleHostControls(enabled: bool)` — DOM `disabled`/`readOnly` only, never via the `RF.*` API; local menu items are never disabled by it.
+- Spike before starting (plan §7 risk 1): `grep -nE 'disabled|readOnly|readonly|focus' frontend/velocity_table_pares.javascript` to confirm the frozen script's expectations around field state.
+
+## Review Workload Forecast
+
+| Dimension | Forecast | Why |
+| --- | --- | --- |
+| Estimated changed lines | ~300–500 (with `/modern` in scope) | copy ~40 (both pages) · tokens/contrast ~100 · touch/safe-area ~60 (incl. modern.css `clamp()` floors) · state machine + gate ~200 (both clients) · verification file |
+| Files / areas | 7 | `app.js`, `index.html`, `style.css`, `velocity-shim.js`, `modern.js`, `modern.css`, verification file; backend untouched |
+| Risk | max tier 1; 0 tier-2 tasks | `rsc risk` → default tier on every touched path; the plan's top design risk (disabling fields vs frozen script) is retired by the T005 spike + the AC8 hash check |
+| Suggested delivery | `single-pr` | under `review_budget` (400 lines / 12 files); one fresh-context reviewer per task (tier 1) + a closing review of the whole branch; if the diff exceeds 400 lines, split T005 into its own commit |
