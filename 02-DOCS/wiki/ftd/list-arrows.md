@@ -15,19 +15,30 @@ Causa: en `/`, Velocity pinta cada fila como un campo `{focus}` editable. El nav
 - `frontend/app.js`: modo lista (prefijo `L2#`/`L3#`). ↑/↓/Enter van al host como `key`. Las filas pasan a solo lectura. Se resalta la fila del cursor del host. Tocar una fila envía N flechas; tocar la fila resaltada envía ENTER.
 - `frontend/style.css`: estilo `.rf-list-row` / `.is-selected`.
 - `frontend/web_trf_parser.js`, `frontend/modern.css`: mismo toque en `/modern`.
-- No se toca `velocity_table_pares.javascript` ni el backend.
+- `backend/main.py`: las flechas siguen el modo DECCKM del host, como un VT100 (`--arrow-mode auto|ss3|csi`, variable `RF_ARROW_MODE`). Con DECCKM activo envía SS3 `ESC O x`; sin él, CSI `ESC [ x`.
+- No se toca `velocity_table_pares.javascript`.
+
+### Causa 2 (host real)
+Antes el backend enviaba siempre SS3 (`ESC O B`). El host no activa DECCKM, así que en sus listas solo reconoce CSI (`ESC [ B`). Con SS3 la lista no se movía.
 
 ## Checklist
 - [x] ↑/↓ en `/` mueven el resaltado vía host. Prueba: CDP + host falso.
 - [x] Enter/toque en `/` envía `\r`, nunca el texto de la fila. Prueba: bytes del host.
 - [x] Lo mismo en `/modern`.
-- [ ] Validado contra el host real del almacén (en el móvil).
+- [x] El host real mueve la lista con ↑/↓ desde el navegador. Prueba: CDP + backend + host en :23.
+- [ ] Validado en una lista L2/L3 de la app RF (la app espera un depurador en :5005).
+- [ ] Validado en el móvil.
 
 ## Evidence
 2026-12-02, `tmp/arrows/cdp_lists.py` contra `tmp/arrows/fakehost.py` (backend en :8077, Chrome sin interfaz). Secuencia: ↓ ↓ ↑, tocar fila 4, tocar fila 4 otra vez.
 - `/` y `/modern`: resaltado 1 → 3 → 2 → 4. Después aparece la pantalla «ELEGIDO 4 UBIC A-01-04».
 - Bytes recibidos por el host en las dos páginas: `ESC O B | ESC O B | ESC O A | ESC O B | ESC O B | \r`. No llega ningún texto de fila.
 - `node --check` en verde para `app.js`, `modern.js`, `web_trf_parser.js`, `velocity-shim.js`.
+
+2026-12-02, host real en 127.0.0.1:23, menú «Selecciona el branch» (DECCKM apagado):
+- Sonda Telnet directa: `ESC O B` no mueve la flecha. `ESC [ B` la baja a V4_0_DEVELOP.
+- `tmp/arrows/cdp_real.py` (Chrome → `/modern` → backend → host): ↓ baja a V4_0_DEVELOP y ↑ vuelve a V3_2_DEVELOP. Registro: `host <- b'\x1b[B'`, `host <- b'\x1b[A'`.
+- `arrow_sequence`: auto sin DECCKM → `ESC [ B`; auto con DECCKM → `ESC O B`; `ss3` y `csi` fuerzan el formato. `py_compile` y `--help` en verde.
 
 ## Next
 Probar en el host real: una lista L2/L3 con flechas, toque y Enter.
