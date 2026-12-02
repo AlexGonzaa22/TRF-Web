@@ -12,7 +12,7 @@
     background: var(--accent);
     color: var(--accent-fg);
     font-weight: 700;
-    font-size: clamp(18px, 4vw, 28px);
+    font-size: calc(clamp(18px, 4vw, 28px) * var(--rf-scale, 1));
     text-align: center;
 }
 
@@ -29,7 +29,7 @@
     overflow: hidden;
     white-space: pre;
     color: var(--text);
-    font-size: clamp(11px, 1.3vw, 16px);
+    font-size: calc(clamp(11px, 1.3vw, 16px) * var(--rf-scale, 1));
     font-weight: 700;
 }
 
@@ -43,7 +43,7 @@
     border-radius: 4px;
     background: var(--field-bg);
     color: var(--field-fg);
-    font: 700 clamp(12px, 1.5vw, 18px) ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font: 700 calc(clamp(12px, 1.5vw, 18px) * var(--rf-scale, 1)) ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
 }
 
 .modern-field.is-readonly {
@@ -65,7 +65,7 @@
     background: var(--surface);
     color: var(--text);
     font-family: inherit;
-    font-size: 16px;
+    font-size: calc(16px * var(--rf-scale, 1));
     font-weight: 700;
     text-align: left;
 }
@@ -86,7 +86,7 @@
     border-radius: 6px;
     background: var(--accent);
     color: var(--accent-fg);
-    font: 700 14px ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font: 700 calc(14px * var(--rf-scale, 1)) ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
     overflow-wrap: anywhere;
 }
 
@@ -105,7 +105,7 @@
     width: 100%;
     margin: 0;
     color: var(--text);
-    font: 700 clamp(13px, 1.5vw, 18px) ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font: 700 calc(clamp(13px, 1.5vw, 18px) * var(--rf-scale, 1)) ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
 }
 
 .modern-terminal-row {

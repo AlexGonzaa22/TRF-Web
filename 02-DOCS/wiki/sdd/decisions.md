@@ -2,6 +2,30 @@
 
 Every significant decision: date, options considered, the why. Newest first.
 
+## 2026-12-02 — Spec `frontend-polish-2` clarified (phase `clarify`)
+
+- **Scope (user "Mis 3 (recomendado)").** Options: the full proposed list
+  (text scale + connection dot + copy + tema-auto + F1–F8 help overlay) vs a focused
+  subset. Chosen: **text scale + connection-status dot + copy screen**; tema-auto and
+  the F-help overlay are Non-goals (revisable later). Why: keeps the pass small and
+  low-risk — all three are frontend-only, additive, and touch neither the backend, the
+  wire protocol nor the frozen Velocity file.
+- **Indicator re-framed "stale" → connection-state.** A connected-but-frameless screen
+  is NOT an error: the backend re-sends a `screen` only on host change (RF_SETTLE_MS
+  idle), so a static, waiting screen legitimately produces no frames — flagging "no
+  recent frame" would false-positive on every normal idle screen. The dot therefore
+  reflects socket state (green pulse on frame, amber reconnecting, red error), not frame
+  recency. Recorded as `suposición tomada` in the spec.
+- **Text scale = font-sizes only** (`--rf-scale` custom property + `calc()`), not a page
+  `zoom`. `zoom` would scale layout/widths too (overflow a narrow phone at large scales,
+  misplace the fixed menu) and break the pass-1 44px touch floors. Font-size scaling
+  keeps the touch floors + column alignment intact.
+- **Copy = `navigator.clipboard` + `execCommand('copy')` fallback** (a plain-HTTP trusted-LAN
+  `http` deployment may lack the clipboard API).
+- **Outcome:** spec `02-DOCS/wiki/sdd/specs/frontend-polish-2.md` written, `status`
+  `draft` → `clarified`. **No feature code written** (ASDD gate: spec + plan before
+  code); plan/implementation deferred — day closed, session saved.
+
 ## 2026-12-02 — Implementation `frontend-quality-pass`: task-level design decisions (phase `implement`)
 
 - **T003 — light-theme accent stays the mandated Velocity blue `#3C88C8`.** Options:

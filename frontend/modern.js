@@ -21,6 +21,21 @@
     } catch (e) {}
     document.documentElement.setAttribute("data-theme", theme);
 
+    // polish-2 F1: text scale — the single --rf-scale writer on this page.
+    var TEXT_SCALE_STEPS = [0.8, 1, 1.25, 1.5];
+    var textScaleIndex = 1;
+    try {
+        var savedScale = TEXT_SCALE_STEPS.indexOf(parseFloat(localStorage.getItem("rf_text_scale")));
+        if (savedScale >= 0) textScaleIndex = savedScale;
+    } catch (e) {}
+    function applyTextScale(index) {
+        textScaleIndex = Math.max(0, Math.min(TEXT_SCALE_STEPS.length - 1, index));
+        var scale = TEXT_SCALE_STEPS[textScaleIndex];
+        document.documentElement.style.setProperty("--rf-scale", String(scale));
+        try { localStorage.setItem("rf_text_scale", String(scale)); } catch (e) {}
+    }
+    document.documentElement.style.setProperty("--rf-scale", String(TEXT_SCALE_STEPS[textScaleIndex]));
+
     proxyInput.type = "text";
     proxyInput.id = "mobile-keyboard-proxy";
     proxyInput.setAttribute("autocapitalize", "off");
@@ -79,6 +94,7 @@
         }
         gateActive = connected;
         toggleHostControls(connected);
+        setConnDot();
     }
 
     function getSessionId() {
@@ -161,14 +177,87 @@
     var rawButton = menuItem("Ver bruto");
     var fullscreenButton = menuItem("Pantalla completa");
     var themeButton = menuItem("Tema: " + (theme === "dark" ? "Oscuro" : "Claro"));
+    var textSmallerButton = menuItem("Texto −");
+    var textLargerButton = menuItem("Texto +");
+    var textNormalButton = menuItem("Texto normal");
+    var copyButton = menuItem("Copiar pantalla");
     menuPanel.appendChild(legacyButton);
     menuPanel.appendChild(keyboardButton);
     menuPanel.appendChild(rawButton);
     menuPanel.appendChild(fullscreenButton);
     menuPanel.appendChild(themeButton);
+    menuPanel.appendChild(textSmallerButton);
+    menuPanel.appendChild(textLargerButton);
+    menuPanel.appendChild(textNormalButton);
+    menuPanel.appendChild(copyButton);
     menuRoot.appendChild(menuToggle);
     menuRoot.appendChild(menuPanel);
+
+    // polish-2 F2: connection-status dot — display only. Reads connState, frame
+    // arrival and server "error" messages; never starts or alters a connection.
+    var connDot = document.createElement("span");
+    connDot.className = "rf-conn-dot";
+    connDot.setAttribute("aria-hidden", "true");
+    menuRoot.appendChild(connDot);
     document.body.appendChild(menuRoot);
+    var hostError = false;
+
+    function setConnDot() {
+        connDot.classList.remove("is-reconnecting", "is-error");
+        if (connState !== "connected") connDot.classList.remove("is-live");
+        if (hostError || connState === "error") connDot.classList.add("is-error");
+        else if (connState === "reconnecting") connDot.classList.add("is-reconnecting");
+    }
+
+    function pulseConnDot() {
+        hostError = false;
+        setConnDot();
+        connDot.classList.remove("is-live");
+        void connDot.offsetWidth; // restart the CSS animation
+        connDot.classList.add("is-live");
+    }
+
+    // polish-2 F3: brief notice + the single clipboard path on this page.
+    var toastEl = document.createElement("div");
+    toastEl.className = "rf-toast";
+    toastEl.setAttribute("role", "status");
+    toastEl.hidden = true;
+    document.body.appendChild(toastEl);
+    var toastTimer = null;
+
+    function showToast(text) {
+        toastEl.textContent = text;
+        toastEl.hidden = false;
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.hidden = true; }, 1600);
+    }
+
+    function copyScreen() {
+        var rows = latestSnapshot && latestSnapshot.rows;
+        if (!rows || !rows.length) { showToast("Sin pantalla aún"); return; }
+        var text = rows.map(function (r) { return String(r).replace(/\s+$/, ""); }).join("\n");
+        function fallbackCopy() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.left = "-10000px";
+            ta.style.top = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = false;
+            try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            showToast(ok ? "Copiado ✓" : "Error al copiar");
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(function () {
+                showToast("Copiado ✓");
+            }, fallbackCopy);
+        } else {
+            fallbackCopy();
+        }
+    }
 
     menuToggle.addEventListener("click", function () { menuPanel.hidden = !menuPanel.hidden; });
     legacyButton.addEventListener("click", function () {
@@ -197,6 +286,13 @@
     themeButton.addEventListener("click", function () {
         setTheme(theme === "dark" ? "light" : "dark");
         themeButton.textContent = "Tema: " + (theme === "dark" ? "Oscuro" : "Claro");
+    });
+    textSmallerButton.addEventListener("click", function () { applyTextScale(textScaleIndex - 1); });
+    textLargerButton.addEventListener("click", function () { applyTextScale(textScaleIndex + 1); });
+    textNormalButton.addEventListener("click", function () { applyTextScale(1); });
+    copyButton.addEventListener("click", function () {
+        menuPanel.hidden = true;
+        copyScreen();
     });
 
     function render(snapshot) {
@@ -236,8 +332,8 @@
         socket.onmessage = function (event) {
             var msg;
             try { msg = JSON.parse(event.data); } catch (e) { return; }
-            if (msg.type === "screen") render(msg);
-            else if (msg.type === "error") setStatus(msg.text, false);
+            if (msg.type === "screen") { pulseConnDot(); render(msg); }
+            else if (msg.type === "error") { hostError = true; setConnDot(); setStatus(msg.text, false); }
         };
         socket.onclose = function () {
             setState("reconnecting");

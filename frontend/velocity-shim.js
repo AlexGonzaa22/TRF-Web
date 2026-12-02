@@ -30,7 +30,7 @@
             this._command = null;
         }
         fontFamily(f) { this.el.style.fontFamily = f; return this; }
-        fontSize(n) { this.el.style.fontSize = n + "px"; return this; }
+        fontSize(n) { this.el.style.fontSize = "calc(" + n + "px * var(--rf-scale, 1))"; return this; }
         backgroundColor(r, g, b, a) {
             this.el.style.backgroundColor =
                 "rgba(" + r + "," + g + "," + b + "," + (a / 255) + ")";
