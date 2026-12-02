@@ -177,3 +177,26 @@ restarts: a task recorded `status: complete` here is DONE — never re-dispatch 
   host menu items are disabled as host controls while the local app menu
   (theme/raw/fullscreen/keyboard, in `document.body`) stays enabled — those are
   local gestures that send nothing and must never be disabled.
+
+## T006 — 2026-12-02 (static complete · live pass PENDING operator)
+- status: static complete — the live-host + devtools pass is the operator's
+  warehouse-floor step (no live host / device / devtools reachable headlessly;
+  AGENTS.md forbids substituting a static simulation for the live host) — NOT done
+- done: verification file holds a pass/fail row for AC1–AC10 — AC1/AC2/AC5/AC6/
+  AC8/AC10 PASS (code/CSS-verified, deterministic) · AC4/AC9 CODE-VERIFIED (gate +
+  safe-area traced; WS-monitor + notch-emulation confirmation on device pending) ·
+  AC3/AC7 PENDING LIVE (session retention + host key behavior need the live host)
+- files: 02-DOCS/wiki/sdd/verifications/frontend-quality-pass-2026-12-02.md
+- risk: tier 0 (docs/verification) — no reviewer
+- pending (operator): WS monitor shows zero `text`/`key`/`raw` frames during a <60 s
+  drop on both clients · F1–F8/Escape/arrows/Tab/Enter/Backspace on the host ·
+  theme persists across reload · `rf_session_id` survives `/`↔`/modern` · notch
+  emulation reports non-zero `env()` · frozen sha256 re-checked (already PASS)
+
+## T007 — 2026-12-02 (verify commands green · full sign-off PENDING T006 live)
+- status: `config.yaml` verify commands all exit 0 — `node --check` ×4 (app.js,
+  velocity-shim.js, web_trf_parser.js, modern.js) · `py_compile backend/main.py` ·
+  `backend/main.py --help` (backend untouched, as expected) — NOT done
+- pending: "every row above checked off" closes when T006's live pass is done on the
+  warehouse floor (AC3 / AC4-live / AC7 / AC9-emulation + theme-reload + session-nav)
+- risk: — (gate)
