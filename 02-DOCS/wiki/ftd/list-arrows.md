@@ -40,5 +40,10 @@ Antes el backend enviaba siempre SS3 (`ESC O B`). El host no activa DECCKM, así
 - `tmp/arrows/cdp_real.py` (Chrome → `/modern` → backend → host): ↓ baja a V4_0_DEVELOP y ↑ vuelve a V3_2_DEVELOP. Registro: `host <- b'\x1b[B'`, `host <- b'\x1b[A'`.
 - `arrow_sequence`: auto sin DECCKM → `ESC [ B`; auto con DECCKM → `ESC O B`; `ss3` y `csi` fuerzan el formato. `py_compile` y `--help` en verde.
 
+2026-12-02, verificación antes del commit (código final, después del cambio del backend):
+- Sintaxis en verde: `node --check` en los 4 scripts, `py_compile` y `--help`. `velocity_table_pares.javascript` no ha cambiado.
+- `cdp_lists.py` contra el host falso (ahora acepta CSI y SS3): en `/` y `/modern` el resaltado pasa 1 → 3 → 2 → 4 y luego aparece «ELEGIDO 4». Bytes: `ESC[B | ESC[B | ESC[A | ESC[B | ESC[B | \r`.
+- Control negativo: con el host falso solo en SS3, la misma prueba falla (el resaltado se queda en la fila 1 y no llega Enter). La prueba detecta un host que no entiende las flechas.
+
 ## Next
 Commit pendiente de decisión del usuario.
