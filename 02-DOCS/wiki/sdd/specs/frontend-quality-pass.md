@@ -76,7 +76,9 @@ the web frame around it is what this spec improves.
 
 ## What the user can do
 
-Any operator with access to the bridge can:
+Any operator with access to the bridge can — **on either renderer**, the
+legacy Velocity-based page (`/`) and the native `/modern` page; both are part
+of the web UI this spec covers (scope decision, clarify 2026-12-02):
 
 - See problem states the moment they happen (reconnecting, error); the
   connected state is implied by the host screen rendering (no permanent
@@ -278,6 +280,14 @@ judges "alike":
   this build.
 - 2026-12-02 — **Non-goal added.** No new assets or page chrome (favicon,
   PWA manifest, icons) "just in case".
+- 2026-12-02 — **Scope decision: `/modern` is in scope (from analyze F1).**
+  Q: does this quality pass cover the `/modern` renderer, or is it an explicit
+  Non-goal? Decision: **include it** — AC1 ("no English UI text visible, in
+  any state") cannot pass on `/modern` otherwise, and the operator uses both
+  pages. Why: the user chose "Incluirlo" at the analyze gate (2026-12-02);
+  `modern.css` already consumes the shared tokens and `modern.js` already
+  drops sends while the socket is closed, so the extension is low-cost.
+  Baked into "What the user can do".
 
 ## Revisions
 

@@ -2,6 +2,15 @@
 
 Every significant decision: date, options considered, the why. Newest first.
 
+## 2026-12-02 — Analyze gate `frontend-quality-pass`: `/modern` in scope + F2–F5 fixed (phases `clarify`/`tasks`)
+
+- **Scope decision (F1, HIGH — user "Incluirlo").** Options: (a) include the `/modern` renderer in this pass; (b) write it as an explicit Non-goal and bound AC1 to the legacy page. Chosen: **a — include**. Why: spec AC1 ("no English UI text visible, in any state") cannot pass on `/modern` otherwise, and the operator uses both pages. Cost stays low: `modern.css` already consumes the shared tokens (focus ring, read-only distinction) and `modern.js` already drops sends while the socket is closed; the extension is Spanish copy (T002), two sub-44px `clamp()` floors (T004) and the state/gate contract on its own socket (T005). Forecast moves ~250–400 → ~300–500 lines, still under the 400-line review budget. Baked into the spec ("What the user can do" + Clarifications) and the plan (§2/§3/§5/§6/§7 + tasks).
+- **F2 — T002 done-check repaired (mandatory).** The case-insensitive `Keyboard` pattern matched `mobile-keyboard-proxy` (app.js:38/346), making the "0 hits" check unreachable. Now: case-sensitive, quoted strings, checked on both files.
+- **F3 — T004 bar aligned to AC2.** ≥44×44 CSS px (width AND height) on both pages; the height-only fallback triggers only if padding demonstrably breaks host alignment, with the spec assumption re-recorded (Points #5).
+- **F4 — persistence proven.** T006 now checks the theme survives reload and `rf_session_id` survives `/` ↔ `/modern` navigation.
+- **F5 — gate carrier made explicit.** The legacy gate rides on the shim's existing global surface (`RF.*`); there is no `shim` global. `/modern` applies the contract locally in `modern.js`. Recorded in the T005 Interfaces block.
+- **Outcome:** all five findings resolved in place; gate re-evaluates **BLOCKED → PASS**. Next phase: `implement` on `main` (user: "main directo, plan aprobado").
+
 ## 2026-12-02 — Plan `frontend-quality-pass` drafted (phase `plan`)
 
 - **State ownership:** the connection state machine lives in `app.js` (sole socket owner, per constitution 8) and the shim enforces one send gate that all browser→host paths funnel through. Options: (a) gate only in the shim — rejected, `app.js` sends directly (keyboard) and would bypass it; (b) logic in the frozen Velocity script — rejected, constitution 4. Chosen: **state in app + gate in shim** (double insurance; AC4 "truly non-sending").
