@@ -58,7 +58,7 @@
     var menuToggle = document.createElement("button");
     menuToggle.type = "button";
     menuToggle.textContent = "\u2630";
-    menuToggle.setAttribute("aria-label", "Open menu");
+    menuToggle.setAttribute("aria-label", "Abrir menú");
     menuToggle.setAttribute("aria-expanded", "false");
     menuToggle.style.width = "44px";
     menuToggle.style.height = "44px";
@@ -105,23 +105,23 @@
     visualStyleChevron.textContent = "\u25B8";
     visualStyleChevron.setAttribute("aria-hidden", "true");
     var visualStyleLabel = document.createElement("span");
-    visualStyleLabel.textContent = "Visual style";
+    visualStyleLabel.textContent = "Estilo visual";
     visualStyleButton.appendChild(visualStyleChevron);
     visualStyleButton.appendChild(visualStyleLabel);
     var visualStyleSubmenu = document.createElement("div");
     visualStyleSubmenu.className = "rf-visual-submenu";
     visualStyleSubmenu.hidden = true;
-    var darkThemeButton = createMenuItem("Dark");
-    var lightThemeButton = createMenuItem("Light");
+    var darkThemeButton = createMenuItem("Oscuro");
+    var lightThemeButton = createMenuItem("Claro");
     darkThemeButton.style.fontSize = "14px";
     lightThemeButton.style.fontSize = "14px";
     visualStyleSubmenu.appendChild(darkThemeButton);
     visualStyleSubmenu.appendChild(lightThemeButton);
 
-    var modernButton = createMenuItem("Modern renderer");
-    var keyboardButton = createMenuItem("Keyboard");
-    var rawButton = createMenuItem("Toggle Raw");
-    var fullscreenButton = createMenuItem("Fullscreen");
+    var modernButton = createMenuItem("Renderizador moderno");
+    var keyboardButton = createMenuItem("Teclado");
+    var rawButton = createMenuItem("Ver bruto");
+    var fullscreenButton = createMenuItem("Pantalla completa");
     menuPanel.appendChild(visualStyleButton);
     menuPanel.appendChild(visualStyleSubmenu);
     menuPanel.appendChild(modernButton);
@@ -279,7 +279,7 @@
 
         socket.onopen = function () {
             console.info("RF session: websocket open", activeSessionId);
-            setStatus(rawMode ? "Conectado (raw), esperando pantalla\u2026" : "Conectado", true);
+            setStatus(rawMode ? "Conectado (bruto), esperando pantalla\u2026" : "Conectado", true);
             reconnectDelay = 1000;
         };
         socket.onmessage = function (ev) {
@@ -290,7 +290,7 @@
         };
         socket.onclose = function (ev) {
             console.warn("RF session: websocket closed", activeSessionId, ev.code, ev.reason);
-            setStatus("Conexion perdida, reintentando\u2026", false);
+            setStatus("Conexi\u00f3n perdida \u2014 reconectando\u2026", false);
             setTimeout(connect, reconnectDelay);
             reconnectDelay = Math.min(reconnectDelay * 2, 10000);
         };
@@ -338,7 +338,7 @@
         pre.className = "rf-raw";
         pre.textContent = (msg.rows || []).join("\n");
         root.appendChild(pre);
-        setStatus("Conectado (raw) | " + (msg.rows || []).length + " filas", true);
+        setStatus("Conectado (bruto) | " + (msg.rows || []).length + " filas", true);
     }
 
     document.addEventListener("keydown", function (ev) {

@@ -89,7 +89,7 @@
     var menuToggle = document.createElement("button");
     menuToggle.type = "button";
     menuToggle.textContent = "\u2630";
-    menuToggle.setAttribute("aria-label", "Open menu");
+    menuToggle.setAttribute("aria-label", "Abrir menú");
     menuToggle.style.width = "44px";
     menuToggle.style.height = "44px";
     menuToggle.style.border = "0";
@@ -120,11 +120,11 @@
         return button;
     }
 
-    var legacyButton = menuItem("Velocity renderer");
-    var keyboardButton = menuItem("Keyboard");
-    var rawButton = menuItem("Toggle Raw");
-    var fullscreenButton = menuItem("Fullscreen");
-    var themeButton = menuItem("Theme: " + (theme === "dark" ? "Dark" : "Light"));
+    var legacyButton = menuItem("Renderizador Velocity");
+    var keyboardButton = menuItem("Teclado");
+    var rawButton = menuItem("Ver bruto");
+    var fullscreenButton = menuItem("Pantalla completa");
+    var themeButton = menuItem("Tema: " + (theme === "dark" ? "Oscuro" : "Claro"));
     menuPanel.appendChild(legacyButton);
     menuPanel.appendChild(keyboardButton);
     menuPanel.appendChild(rawButton);
@@ -160,7 +160,7 @@
     });
     themeButton.addEventListener("click", function () {
         setTheme(theme === "dark" ? "light" : "dark");
-        themeButton.textContent = "Theme: " + (theme === "dark" ? "Dark" : "Light");
+        themeButton.textContent = "Tema: " + (theme === "dark" ? "Oscuro" : "Claro");
     });
 
     function render(snapshot) {
@@ -204,7 +204,7 @@
             else if (msg.type === "error") setStatus(msg.text, false);
         };
         socket.onclose = function () {
-            setStatus("Conexión perdida, reintentando…", false);
+            setStatus("Conexión perdida — reconectando…", false);
             window.setTimeout(connect, reconnectDelay);
             reconnectDelay = Math.min(reconnectDelay * 2, 10000);
         };
