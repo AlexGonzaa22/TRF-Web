@@ -6,7 +6,8 @@ Index of `02-DOCS/wiki/` content. One line per artifact, newest work first.
 
 | Artifact | Path |
 | --- | --- |
-| Spec — Frontend polish 2 (text scale · connection dot · copy screen, clarified; plan + implementation pending) | `02-DOCS/wiki/sdd/specs/frontend-polish-2.md` |
+| Verification — Frontend polish 2 (pre-commit, PASS 2026-12-02) | `02-DOCS/wiki/sdd/verifications/frontend-polish-2-2026-12-02.md` |
+| Spec — Frontend polish 2 (text scale · connection dot · copy screen; implemented + verified) | `02-DOCS/wiki/sdd/specs/frontend-polish-2.md` |
 | Progress ledger — Frontend quality pass (T001–T007 loop, append-only) | `02-DOCS/wiki/sdd/progress/frontend-quality-pass.md` |
 | Verification — Frontend quality pass (per-AC table AC1–AC10; static done, live pass pending operator) | `02-DOCS/wiki/sdd/verifications/frontend-quality-pass-2026-12-02.md` |
 | Analyze — Frontend quality pass (consistency gate, GATE: PASS — F1–F5 resolved 2026-12-02) | `02-DOCS/wiki/sdd/analysis/frontend-quality-pass.md` |
