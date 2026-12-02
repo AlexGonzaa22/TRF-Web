@@ -51,3 +51,41 @@ stays clean (16/16). `rsc spec gate` green after the edits.
 
 `implement` (stage 4 per-task loop) on `main` per the standing decision "main directo,
 plan aprobado" — starting at T001 (baseline capture), T002/T003 parallel-safe.
+
+## Implementation + verification (T001–T007) — 2026-12-02
+
+Stage 4 (implement) ran on `main` per "main directo, plan aprobado"; stage 5 (verify)
+captured static evidence. Fresh-context subagents were unavailable this session (user
+constraint), so reviews are inline adversarial and recorded as such.
+
+### What (commits)
+- T001 baseline (frozen-file sha256 + syntax gate) — `4d70fee`.
+- T002 Spanish UI copy on `/` + `/modern` (menus, states, tab titles) — `9e32676`.
+- T003 §3 token contract + WCAG contrast / focus ring / read-only distinction — `ac23ca1`.
+- T004 touch targets ≥44px + safe-area offsets + `viewport-fit=cover` — `821e4e1`.
+- T005 connection state machine + send gate + host-control toggling (both clients) — `1324f33`.
+- T006/T007 per-AC verification table (AC1–AC10) + config verify commands green — `25ff161`.
+
+### Files touched (runtime)
+`frontend/app.js`, `frontend/velocity-shim.js`, `frontend/modern.js`, `frontend/index.html`,
+`frontend/modern.html`, `frontend/style.css`, `frontend/modern.css`.
+Frozen `frontend/velocity_table_pares.javascript` untouched — sha256 `40af798d…a8879` ==
+T001 baseline (byte-identical, re-checked in T005).
+
+### Why (per-AC)
+AC1 Spanish (T002) · AC2 touch/safe-area (T004) · AC3/AC4/AC7 state machine + send gate
+(T005) · AC5 no per-keystroke re-render (render only on a `screen` snapshot) · AC6 raw
+palette preserved · AC8 frozen file · AC10 contrast / focus ring / read-only (T003).
+
+### Outcome
+T001–T005 complete + committed. T006 static evidence complete (per-AC table filled); T007
+verify commands green (`node --check` ×4, `py_compile`, `main.py --help`). All tier ≤ 1,
+reviewed inline.
+
+### Next
+**The live pass is the operator's warehouse-floor step** (not doable headlessly; AGENTS.md
+forbids a static substitute): AC3 (<60 s drop → reattach, no re-login), AC4 (WS monitor:
+zero `text`/`key`/`raw` frames during the drop), AC7 (F1–F8/Escape/arrows/Tab/Enter/
+Backspace on the host), AC9 (notch emulation, `env()` non-zero), plus
+theme-persist-across-reload and `rf_session_id` surviving `/` ↔ `/modern`. On green →
+T006/T007 flip to `done` and the run closes (ship/park per the remote state).

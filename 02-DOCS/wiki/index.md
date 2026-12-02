@@ -6,6 +6,8 @@ Index of `02-DOCS/wiki/` content. One line per artifact, newest work first.
 
 | Artifact | Path |
 | --- | --- |
+| Progress ledger — Frontend quality pass (T001–T007 loop, append-only) | `02-DOCS/wiki/sdd/progress/frontend-quality-pass.md` |
+| Verification — Frontend quality pass (per-AC table AC1–AC10; static done, live pass pending operator) | `02-DOCS/wiki/sdd/verifications/frontend-quality-pass-2026-12-02.md` |
 | Analyze — Frontend quality pass (consistency gate, GATE: PASS — F1–F5 resolved 2026-12-02) | `02-DOCS/wiki/sdd/analysis/frontend-quality-pass.md` |
 | Plan — Frontend quality pass (contracts, flows, per-AC proof, risks, + task list T001–T007) | `02-DOCS/wiki/sdd/plans/frontend-quality-pass.md` |
 | Spec — Frontend quality pass (visual + mobile UX + stability, clarified) | `02-DOCS/wiki/sdd/specs/frontend-quality-pass.md` |
@@ -24,4 +26,4 @@ Index of `02-DOCS/wiki/` content. One line per artifact, newest work first.
 
 | Artifact | Path |
 | --- | --- |
-| 2026-12-02 — frontend-quality-pass: analyze gate PASSED, /modern in scope | `02-DOCS/raw/worklog/2026-12-02-frontend-quality-pass.md` |
+| 2026-12-02 — frontend-quality-pass: analyze gate PASSED → implementation T001–T005 committed + T006/T007 static (live pass pending operator) | `02-DOCS/raw/worklog/2026-12-02-frontend-quality-pass.md` |
