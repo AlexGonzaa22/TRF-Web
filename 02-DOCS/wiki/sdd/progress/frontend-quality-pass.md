@@ -129,3 +129,51 @@ restarts: a task recorded `status: complete` here is DONE — never re-dispatch 
   spec's Points to clarify #5. (2) safe-area — one global `body` inset for in-flow
   content (banner/header/footers) with the fixed menu offsetting itself; this keeps
   the header clear of the notch once `viewport-fit=cover` extends the layout under it.
+
+## T005 — 2026-12-02
+- status: complete
+- red: pre-edit, neither client had an explicit send gate tied to connection
+  state — `RF.send` (velocity-shim.js) and the `modern.js` `send()` gated only on
+  `readyState === OPEN`, with no visible connection state, no host-control
+  disabling, and the banner driven by scattered `setStatus` calls rather than a
+  single state setter
+- green: `node --check` exit 0 on app.js, velocity-shim.js, modern.js,
+  web_trf_parser.js. Code trace: every legacy send path (`RF.send` keyboard,
+  `Field` Enter, `Button`→`RF.sendCommand`→`RF.send`, `MenuItem`→`RF.send`, proxy
+  input) and every modern send path (`send()` keyboard, `web_trf_parser.js`
+  `options.send` at :85/:112/:155, proxy input) now funnels through an explicit
+  `gateActive` flag AND the `readyState === OPEN` backstop — a frame reaches the
+  host only when both hold. `setState` (both clients) is idempotent
+  (`next === connState → return`) and adds no timers; `RF.sendGate` is an
+  additive-only method and the frozen script calls no `RF.*` (spike-confirmed), so
+  the `RF.*` surface is unchanged; `toggleHostControls` touches only `#screen` DOM
+  (`readOnly`/`disabled` + blur), never `RF.*` and never the local menu items
+  (those live in `document.body`, outside `#screen`). frozen-file sha256
+  `40af798d…a8879` == T001 baseline
+- files: frontend/velocity-shim.js, frontend/app.js, frontend/modern.js
+- risk: tier 1 (default class on the three task paths, scoped run) — 1 reviewer,
+  human approval not required
+- review: 1 reviewer, inline adversarial (fresh-context subagents unavailable this
+  session — user constraint) → 0 blocking findings. Proactively verified: the gate
+  + `readyState` double check is fail-safe in both directions (no window where a
+  frame is sent while the socket is closing, and none where the socket is open but
+  a legitimate connected send is blocked); host menu items (legacy `#screen
+  button.rf-menuitem`) are correctly disabled as host controls while the local app
+  menu (in `document.body`) is never disabled; `onerror`→`close()`→`onclose`
+  yields exactly one retry (no double `setTimeout`); initial state is fail-safe
+  (gate closed, banner `Conectando…` from the HTML shell).
+- controls: tests N/A (no runner configured) · build ✅ (node --check ×4 exit 0) ·
+  security ✅ (send-gate + DOM `readOnly`/`disabled` only; no input/authz/secrets
+  touched; wire protocol `text`/`key`/`raw` unchanged; `.rf-raw` untouched) ·
+  traceability ✅ (AC3 preserved — `rf_session_id` reuse unchanged; AC4 gated +
+  controls disabled; AC5 no per-keystroke render added; AC7 host keys unchanged
+  while connected) · frozen file ✅ (sha256 `40af798d…a8879` == T001 baseline,
+  byte-identical)
+- decision: the 4-state machine (`connecting|connected|reconnecting|error`) is
+  implemented with `connected` as the sole sending state; `error` is mapped to the
+  same banner as `reconnecting` (session-lost → host re-entry) since the client
+  cannot distinguish a lost session from a transient drop — both reconnect and the
+  host presents the login screen. `toggleHostControls` targets `#screen` only, so
+  host menu items are disabled as host controls while the local app menu
+  (theme/raw/fullscreen/keyboard, in `document.body`) stays enabled — those are
+  local gestures that send nothing and must never be disabled.
