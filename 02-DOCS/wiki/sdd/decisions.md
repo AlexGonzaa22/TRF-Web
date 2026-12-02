@@ -2,6 +2,30 @@
 
 Every significant decision: date, options considered, the why. Newest first.
 
+## 2026-12-02 — Implementation `frontend-quality-pass`: task-level design decisions (phase `implement`)
+
+- **T003 — light-theme accent stays the mandated Velocity blue `#3C88C8`.** Options:
+  (a) darken the blue to reach 4.5:1; (b) keep `#3C88C8` and choose a dark foreground
+  `--accent-fg` `#05121e` on it. Chosen: **b** — `#05121e` on `#3C88C8` = 4.99:1 passes
+  while honoring the AGENTS.md design intent (Velocity blue) rather than moving off the
+  brand hue. Dark theme uses white on `#1a73e8` = 4.51:1.
+- **T004 — height-only floor on the multi-action modern footer (`.modern-action`).**
+  Options: (a) force `min-width: 44px` on every action; (b) `min-height: 44px` only.
+  Chosen: **b** — the host-driven action count is variable and a forced width would push
+  the footer past a narrow phone's viewport (horizontal overflow). The spec's pre-authorized
+  height-only fallback (Points to clarify #5). Single-item targets are already 100%-width /
+  `flex:1` and clear 44px.
+- **T005 — local app menu never disabled; `error` shares the `reconnecting` banner.**
+  Options: (a) disable the whole hamburger menu in any non-connected state; (b) disable
+  only host controls (`#screen` inputs/buttons) and keep local gestures (theme/raw/
+  fullscreen/keyboard) enabled. Chosen: **b** — those local gestures send nothing to the
+  host, so disabling them would strand the operator mid-drop. `error` maps to the same
+  banner as `reconnecting` because the client cannot distinguish a lost session from a
+  transient drop — both reconnect and the host re-presents the login screen.
+- **Outcome:** T001–T005 complete + committed (`4d70fee`…`1324f33`); T006/T007 static
+  evidence + verify commands committed (`25ff161`). Live pass pending the operator
+  (see worklog).
+
 ## 2026-12-02 — Analyze gate `frontend-quality-pass`: `/modern` in scope + F2–F5 fixed (phases `clarify`/`tasks`)
 
 - **Scope decision (F1, HIGH — user "Incluirlo").** Options: (a) include the `/modern` renderer in this pass; (b) write it as an explicit Non-goal and bound AC1 to the legacy page. Chosen: **a — include**. Why: spec AC1 ("no English UI text visible, in any state") cannot pass on `/modern` otherwise, and the operator uses both pages. Cost stays low: `modern.css` already consumes the shared tokens (focus ring, read-only distinction) and `modern.js` already drops sends while the socket is closed; the extension is Spanish copy (T002), two sub-44px `clamp()` floors (T004) and the state/gate contract on its own socket (T005). Forecast moves ~250–400 → ~300–500 lines, still under the 400-line review budget. Baked into the spec ("What the user can do" + Clarifications) and the plan (§2/§3/§5/§6/§7 + tasks).
