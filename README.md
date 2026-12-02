@@ -113,6 +113,6 @@ The session only survives browser reconnects while the Python process remains ru
 ## Terminal compatibility notes
 
 - The bridge parses a VT/ANSI-style terminal stream using `pyte`. IBM 5250 data streams require a TN5250 implementation instead.
-- Function and arrow mappings are in `KEYMAP` in `backend/main.py`. The current warehouse accepted SS3/application-cursor arrows (`ESC O A/B/C/D`); confirm host behavior before changing them.
+- Function key mappings are in `KEYMAP` in `backend/main.py`. Arrows follow the host's cursor mode like a VT100 (`--arrow-mode auto`, the default): `ESC O A/B/C/D` after the host sends `ESC[?1h`, `ESC [ A/B/C/D` otherwise. Use `--arrow-mode ss3` or `--arrow-mode csi` (env `RF_ARROW_MODE`) to force one; confirm host behavior before changing them.
 - The Velocity customization expects a 40-column screen and reads its header, body, and footer from configured rows. Adjust `RF_SCREEN_COLS` and `RF_SCREEN_ROWS` to match the host.
 - For use beyond a trusted LAN, put the bridge behind a reverse proxy with TLS (`wss://`) and configure an access token.

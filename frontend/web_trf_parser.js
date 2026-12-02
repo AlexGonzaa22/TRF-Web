@@ -137,6 +137,18 @@
                 line.classList.add("is-selected");
                 line.setAttribute("aria-current", "true");
             }
+            // Tap moves the host cursor with arrows; tap on the highlighted row = Enter.
+            // No local selection: the next host snapshot moves the highlight.
+            line.addEventListener("click", function (targetRow) {
+                return function () {
+                    if (targetRow === cursorRow) {
+                        options.send({ type: "key", name: "ENTER" });
+                        return;
+                    }
+                    var name = targetRow > cursorRow ? "DOWN" : "UP";
+                    for (var i = Math.abs(targetRow - cursorRow); i > 0; i--) options.send({ type: "key", name: name });
+                };
+            }(rowIndex));
             list.appendChild(line);
         }
         screen.appendChild(list);

@@ -118,6 +118,20 @@ body {
     color: var(--field-ro-text);
 }
 
+/* L2/L3 list rows: read-only so they are never edited, but not dimmed. */
+.rf-field.rf-list-row {
+    cursor: pointer;
+    caret-color: transparent;
+    color: var(--field-fg);
+    border-color: var(--field-border);
+}
+
+.rf-field.rf-list-row.is-selected {
+    background: var(--selection-bg) !important;
+    border-color: var(--selection-border);
+    color: var(--text);
+}
+
 .rf-header {
     background: var(--accent);
     color: var(--accent-fg);

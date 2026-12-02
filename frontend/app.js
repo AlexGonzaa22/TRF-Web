@@ -11,6 +11,7 @@
     var proxyComposing = false;
     var proxyKeydownSentText = false;
     var latestScreen = null;
+    var selectionListMode = false;
     var visualTheme = "dark";
     try {
         var savedTheme = localStorage.getItem("rf_visual_theme");
@@ -463,9 +464,45 @@
             screenRoot.appendChild(footerNotice);
         }
         var cur = msg.cursor || [0, 0];
+        selectionListMode = /^L[23]#/.test(String((msg.rows && msg.rows[0]) || "").slice(0, 3).trim());
+        if (selectionListMode) {
+            adaptSelectionList(screenRoot, Number(cur[0]));
+            return;
+        }
         if (!RF.focusAt(cur[0], cur[1])) {
             RF.applyPendingFocus();
         }
+    }
+
+    // L2/L3 lists: Velocity renders each row as a {focus} field. In the browser
+    // those fields must not be edited or submitted as text: the host owns the
+    // selection. Rows become read-only, the host cursor row is highlighted, and
+    // a tap moves the host cursor with arrow keys (tap on the highlighted row = Enter).
+    function adaptSelectionList(screenRoot, cursorRow) {
+        var selected = null;
+        Array.prototype.forEach.call(screenRoot.querySelectorAll("input.rf-field"), function (field) {
+            var row = Number(field.dataset.row);
+            field.readOnly = true;
+            field.classList.add("rf-list-row");
+            if (row === cursorRow) {
+                field.classList.add("is-selected");
+                field.setAttribute("aria-current", "true");
+                selected = field;
+            }
+            field.addEventListener("click", function () {
+                sendListMove(cursorRow, row);
+            });
+        });
+        if (selected && selected.scrollIntoView) selected.scrollIntoView({ block: "nearest" });
+    }
+
+    function sendListMove(fromRow, toRow) {
+        if (fromRow === toRow) {
+            RF.send({ type: "key", name: "ENTER" });
+            return;
+        }
+        var name = toRow > fromRow ? "DOWN" : "UP";
+        for (var i = Math.abs(toRow - fromRow); i > 0; i--) RF.send({ type: "key", name: name });
     }
 
     function renderRaw(msg) {
@@ -488,6 +525,18 @@
             ev.stopPropagation();
             ev.stopImmediatePropagation();
             RF.send({ type: "key", name: ev.key === "Escape" ? "ESC" : ev.key });
+            return;
+        }
+
+        // L2/L3 lists: the host owns the selection. Up/Down/Enter go to Telnet
+        // (capture phase, so the list field's own Enter-submits-text never runs).
+        var inMenu = ev.target && ev.target.nodeType === 1 && menuRoot.contains(ev.target);
+        if (selectionListMode && !inMenu &&
+            (ev.key === "ArrowUp" || ev.key === "ArrowDown" || ev.key === "Enter")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            ev.stopImmediatePropagation();
+            RF.send({ type: "key", name: ev.key === "Enter" ? "ENTER" : ev.key.replace("Arrow", "").toUpperCase() });
             return;
         }
 

@@ -179,7 +179,7 @@ RF Web Bridge exposes a warehouse RF application running over Telnet through a b
 - `velocity-shim.js` uses equal-width grid tracks for table components; CSS controls label wrapping, input readability, and shared alignment.
 - Dark is the default theme; Light uses the Velocity blue `#3C88C8` and background `#F2F4F2`, with the choice persisted in browser `localStorage`.
 - Plain footer notices use `.rf-footer-message`; keep that visual behavior in `app.js`/`style.css`, not in the Velocity customization.
-- `backend/main.py` maps F1-F8, Escape, Enter, Tab, Backspace, and arrows to Telnet bytes. The warehouse uses SS3/application-cursor arrows (`ESC O A/B/C/D`); logs showed CSI arrows were echoed as literal text. Verify against host behavior before changing the mapping.
+- `backend/main.py` maps F1-F8, Escape, Enter, Tab, Backspace, and arrows to Telnet bytes. Arrows follow the host's DECCKM mode like a real VT100 (`--arrow-mode auto`, default): SS3 `ESC O A/B/C/D` while the host has sent `ESC[?1h`, CSI `ESC [ A/B/C/D` otherwise. Verified 2026-12-02 on the local host: with DECCKM off, list menus ignore SS3 and move only with CSI. Earlier logs showed CSI echoed as literal text in fields; `--arrow-mode ss3|csi` (env `RF_ARROW_MODE`) forces one encoding if a screen needs it. Verify against host behavior before changing the mapping.
 
 ## Development and checks
 

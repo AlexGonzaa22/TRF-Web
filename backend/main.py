@@ -41,6 +41,10 @@ DEBUG_IO = os.environ.get("RF_DEBUG_IO", "").lower() in ("1", "true", "yes")
 TELNET_USER = os.environ.get("RF_TELNET_USER", "")
 TELNET_PASS = os.environ.get("RF_TELNET_PASS", "")
 RECONNECT_GRACE = int(os.environ.get("RF_RECONNECT_GRACE", "60"))
+# Arrow encoding. "auto" behaves like a real VT100: SS3 (ESC O x) while the host
+# has enabled application cursor mode (DECCKM, ESC[?1h), CSI (ESC [ x) otherwise.
+# Lists on the host ignore SS3 arrows while DECCKM is off. "ss3"/"csi" force one.
+ARROW_MODE = os.environ.get("RF_ARROW_MODE", "auto").lower()
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -64,6 +68,15 @@ KEYMAP = {
     "RIGHT": "\x1bOC",
     "LEFT": "\x1bOD",
 }
+ARROW_FINAL = {"UP": "A", "DOWN": "B", "RIGHT": "C", "LEFT": "D"}
+DECCKM = 1 << 5  # pyte stores DEC private mode ?1 shifted left by 5
+
+
+def arrow_sequence(name: str, screen_modes) -> str:
+    """Encode an arrow key as a VT100 would for the host's current cursor mode."""
+    if ARROW_MODE == "ss3" or (ARROW_MODE != "csi" and DECCKM in screen_modes):
+        return "\x1bO" + ARROW_FINAL[name]
+    return "\x1b[" + ARROW_FINAL[name]
 
 # ---------------------------------------------------------------------------
 # Minimal telnet negotiation: strip IAC sequences, refuse every option.
@@ -303,7 +316,11 @@ class BridgeSession:
             if msg.get("submit"):
                 payload += b"\r"
         elif kind == "key":
-            payload = KEYMAP.get(str(msg.get("name", "")).upper(), "").encode("latin-1")
+            name = str(msg.get("name", "")).upper()
+            if name in ARROW_FINAL:
+                payload = arrow_sequence(name, self.screen.mode).encode("latin-1")
+            else:
+                payload = KEYMAP.get(name, "").encode("latin-1")
         elif kind == "raw":
             try:
                 payload = bytes.fromhex(str(msg.get("data", "")))
@@ -433,6 +450,9 @@ def _parse_args():
                         help="Telnet login password (env: RF_TELNET_PASS)")
     parser.add_argument("--reconnect-grace", type=int, default=None,
                         help="Seconds to retain a disconnected session (env: RF_RECONNECT_GRACE, default: 60)")
+    parser.add_argument("--arrow-mode", choices=("auto", "ss3", "csi"), default=None,
+                        help="Arrow encoding: auto follows host DECCKM, ss3 = ESC O x, "
+                             "csi = ESC [ x (env: RF_ARROW_MODE, default auto)")
     parser.add_argument("--term", default=None,
                         help="Terminal type to report to the host (env: RF_TERM)")
     return parser.parse_args()
@@ -452,6 +472,8 @@ if __name__ == "__main__":
         ENCODING = args.encoding
     if args.term is not None:
         TERMINAL_TYPE = args.term
+    if args.arrow_mode is not None:
+        ARROW_MODE = args.arrow_mode
     if args.cols is not None:
         SCREEN_COLS = args.cols
     if args.rows is not None:
