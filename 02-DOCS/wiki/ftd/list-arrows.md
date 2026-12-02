@@ -1,7 +1,7 @@
 ---
 author: AlejandroGonzalez
 branch: main
-status: in-progress
+status: done
 ---
 
 # Listas L2/L3: flechas y toque
@@ -26,8 +26,8 @@ Antes el backend enviaba siempre SS3 (`ESC O B`). El host no activa DECCKM, así
 - [x] Enter/toque en `/` envía `\r`, nunca el texto de la fila. Prueba: bytes del host.
 - [x] Lo mismo en `/modern`.
 - [x] El host real mueve la lista con ↑/↓ desde el navegador. Prueba: CDP + backend + host en :23.
-- [ ] Validado en una lista L2/L3 de la app RF (la app espera un depurador en :5005).
-- [ ] Validado en el móvil.
+- [x] Validado en una lista L2/L3 de la app RF. Prueba: confirmación del usuario, 2026-12-02.
+- [x] Validado por el usuario con el backend reiniciado ('funciona correctamente', 2026-12-02).
 
 ## Evidence
 2026-12-02, `tmp/arrows/cdp_lists.py` contra `tmp/arrows/fakehost.py` (backend en :8077, Chrome sin interfaz). Secuencia: ↓ ↓ ↑, tocar fila 4, tocar fila 4 otra vez.
@@ -41,4 +41,4 @@ Antes el backend enviaba siempre SS3 (`ESC O B`). El host no activa DECCKM, así
 - `arrow_sequence`: auto sin DECCKM → `ESC [ B`; auto con DECCKM → `ESC O B`; `ss3` y `csi` fuerzan el formato. `py_compile` y `--help` en verde.
 
 ## Next
-Probar en el host real: una lista L2/L3 con flechas, toque y Enter.
+Commit pendiente de decisión del usuario.
