@@ -1,0 +1,410 @@
+(function () {
+    "use strict";
+
+    var statusEl = document.getElementById("status");
+    var socket = null;
+    var reconnectDelay = 1000;
+    var token = null;
+    var sessionId = null;
+    var rawMode = new URLSearchParams(location.search).has("raw");
+    var proxyInput = document.createElement("input");
+    var proxyComposing = false;
+    var proxyKeydownSentText = false;
+    var latestScreen = null;
+    var visualTheme = "dark";
+    try {
+        var savedTheme = localStorage.getItem("rf_visual_theme");
+        if (savedTheme === "dark" || savedTheme === "light") visualTheme = savedTheme;
+    } catch (e) {}
+    document.documentElement.setAttribute("data-theme", visualTheme);
+
+    function applyVisualTheme(theme) {
+        if (theme !== "dark" && theme !== "light") return;
+        visualTheme = theme;
+        document.documentElement.setAttribute("data-theme", visualTheme);
+        try { localStorage.setItem("rf_visual_theme", visualTheme); } catch (e) {}
+    }
+
+
+    if (typeof window.mostrarValorDebug === "function") {
+        var originalMostrarValorDebug = window.mostrarValorDebug;
+        window.mostrarValorDebug = function (screen, texto) {
+            console.log("mostrarValorDebug:", texto);
+            return originalMostrarValorDebug.apply(this, arguments);
+        };
+    }
+
+    proxyInput.type = "text";
+    proxyInput.id = "mobile-keyboard-proxy";
+    proxyInput.setAttribute("autocapitalize", "off");
+    proxyInput.setAttribute("autocomplete", "off");
+    proxyInput.setAttribute("autocorrect", "off");
+    proxyInput.spellcheck = false;
+    proxyInput.setAttribute("aria-hidden", "true");
+    proxyInput.style.position = "fixed";
+    proxyInput.style.left = "-10000px";
+    proxyInput.style.top = "0";
+    proxyInput.style.opacity = "0";
+    proxyInput.style.pointerEvents = "none";
+    document.body.appendChild(proxyInput);
+
+    var menuRoot = document.createElement("div");
+    menuRoot.style.position = "fixed";
+    menuRoot.style.top = "12px";
+    menuRoot.style.right = "12px";
+    menuRoot.style.zIndex = "10000";
+    menuRoot.style.font = "inherit";
+
+    var menuToggle = document.createElement("button");
+    menuToggle.type = "button";
+    menuToggle.textContent = "\u2630";
+    menuToggle.setAttribute("aria-label", "Open menu");
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.style.width = "44px";
+    menuToggle.style.height = "44px";
+    menuToggle.style.border = "0";
+    menuToggle.style.borderRadius = "8px";
+    menuToggle.style.background = "var(--panel)";
+    menuToggle.style.color = "var(--fg)";
+    menuToggle.style.fontSize = "24px";
+    menuToggle.style.boxShadow = "var(--menu-shadow)";
+
+    var menuPanel = document.createElement("div");
+    menuPanel.hidden = true;
+    menuPanel.style.position = "absolute";
+    menuPanel.style.top = "50px";
+    menuPanel.style.right = "0";
+    menuPanel.style.minWidth = "150px";
+    menuPanel.style.padding = "6px";
+    menuPanel.style.borderRadius = "8px";
+    menuPanel.style.background = "var(--panel)";
+    menuPanel.style.boxShadow = "var(--menu-shadow)";
+
+    function createMenuItem(label) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.style.display = "block";
+        button.style.width = "100%";
+        button.style.padding = "10px 12px";
+        button.style.border = "0";
+        button.style.borderRadius = "4px";
+        button.style.background = "transparent";
+        button.style.color = "var(--fg)";
+        button.style.font = "inherit";
+        button.style.textAlign = "left";
+        return button;
+    }
+
+    var visualStyleButton = createMenuItem("");
+    visualStyleButton.setAttribute("aria-expanded", "false");
+    visualStyleButton.style.display = "flex";
+    visualStyleButton.style.alignItems = "center";
+    visualStyleButton.style.gap = "8px";
+    var visualStyleChevron = document.createElement("span");
+    visualStyleChevron.textContent = "\u25B8";
+    visualStyleChevron.setAttribute("aria-hidden", "true");
+    var visualStyleLabel = document.createElement("span");
+    visualStyleLabel.textContent = "Visual style";
+    visualStyleButton.appendChild(visualStyleChevron);
+    visualStyleButton.appendChild(visualStyleLabel);
+    var visualStyleSubmenu = document.createElement("div");
+    visualStyleSubmenu.className = "rf-visual-submenu";
+    visualStyleSubmenu.hidden = true;
+    var darkThemeButton = createMenuItem("Dark");
+    var lightThemeButton = createMenuItem("Light");
+    darkThemeButton.style.fontSize = "14px";
+    lightThemeButton.style.fontSize = "14px";
+    visualStyleSubmenu.appendChild(darkThemeButton);
+    visualStyleSubmenu.appendChild(lightThemeButton);
+
+    var modernButton = createMenuItem("Modern renderer");
+    var keyboardButton = createMenuItem("Keyboard");
+    var rawButton = createMenuItem("Toggle Raw");
+    var fullscreenButton = createMenuItem("Fullscreen");
+    menuPanel.appendChild(visualStyleButton);
+    menuPanel.appendChild(visualStyleSubmenu);
+    menuPanel.appendChild(modernButton);
+    menuPanel.appendChild(keyboardButton);
+    menuPanel.appendChild(rawButton);
+    menuPanel.appendChild(fullscreenButton);
+    menuRoot.appendChild(menuToggle);
+    menuRoot.appendChild(menuPanel);
+    document.body.appendChild(menuRoot);
+
+    menuToggle.addEventListener("click", function () {
+        menuPanel.hidden = !menuPanel.hidden;
+        if (menuPanel.hidden) {
+            visualStyleSubmenu.hidden = true;
+            visualStyleSubmenu.classList.remove("is-open");
+            visualStyleChevron.textContent = "\u25B8";
+            visualStyleButton.setAttribute("aria-expanded", "false");
+        }
+        menuToggle.setAttribute("aria-expanded", String(!menuPanel.hidden));
+    });
+    visualStyleButton.addEventListener("click", function () {
+        visualStyleSubmenu.hidden = !visualStyleSubmenu.hidden;
+        visualStyleSubmenu.classList.toggle("is-open", !visualStyleSubmenu.hidden);
+        visualStyleChevron.textContent = visualStyleSubmenu.hidden ? "\u25B8" : "\u25BE";
+        visualStyleButton.setAttribute("aria-expanded", String(!visualStyleSubmenu.hidden));
+    });
+    darkThemeButton.addEventListener("click", function () {
+        applyVisualTheme("dark");
+        menuPanel.hidden = true;
+        visualStyleSubmenu.hidden = true;
+        visualStyleSubmenu.classList.remove("is-open");
+        visualStyleChevron.textContent = "\u25B8";
+        visualStyleButton.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-expanded", "false");
+    });
+    lightThemeButton.addEventListener("click", function () {
+        applyVisualTheme("light");
+        menuPanel.hidden = true;
+        visualStyleSubmenu.hidden = true;
+        visualStyleSubmenu.classList.remove("is-open");
+        visualStyleChevron.textContent = "\u25B8";
+        visualStyleButton.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-expanded", "false");
+    });
+    modernButton.addEventListener("click", function () {
+        location.href = "/modern" + location.search;
+    });
+    keyboardButton.addEventListener("click", function () {
+        menuPanel.hidden = true;
+        visualStyleSubmenu.hidden = true;
+        visualStyleSubmenu.classList.remove("is-open");
+        visualStyleChevron.textContent = "\u25B8";
+        visualStyleButton.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-expanded", "false");
+        if (document.activeElement === proxyInput) proxyInput.blur();
+        else proxyInput.focus();
+    });
+    rawButton.addEventListener("click", function () {
+        rawMode = !rawMode;
+        menuPanel.hidden = true;
+        visualStyleSubmenu.hidden = true;
+        visualStyleSubmenu.classList.remove("is-open");
+        visualStyleChevron.textContent = "\u25B8";
+        visualStyleButton.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-expanded", "false");
+        if (latestScreen) renderScreen(latestScreen);
+    });
+
+    fullscreenButton.addEventListener("click", function () {
+        menuPanel.hidden = true;
+        visualStyleSubmenu.hidden = true;
+        visualStyleSubmenu.classList.remove("is-open");
+        visualStyleChevron.textContent = "\u25B8";
+        visualStyleButton.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-expanded", "false");
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(function (err) {
+                console.warn("Fullscreen failed:", err);
+            });
+        } else {
+            document.exitFullscreen();
+        }
+    });
+
+    proxyInput.addEventListener("compositionstart", function () {
+        proxyComposing = true;
+    });
+    proxyInput.addEventListener("compositionend", function () {
+        proxyComposing = false;
+        if (!proxyKeydownSentText) {
+            if (proxyInput.value) RF.send({ type: "text", text: proxyInput.value });
+        }
+        proxyKeydownSentText = false;
+        proxyInput.value = "";
+    });
+    proxyInput.addEventListener("input", function () {
+        if (proxyComposing) return;
+        if (proxyKeydownSentText) {
+            // Character already sent by keydown; suppress its duplicate input event.
+            proxyKeydownSentText = false;
+        } else if (proxyInput.value) {
+            RF.send({ type: "text", text: proxyInput.value });
+        }
+        proxyInput.value = "";
+    });
+    window.setInterval(function () {
+        if (!proxyComposing) proxyInput.value = "";
+    }, 1000);
+
+    function setStatus(text, ok) {
+        statusEl.textContent = text;
+        statusEl.className = ok ? "ok" : "err";
+        statusEl.hidden = !!ok;
+    }
+
+    function getToken() {
+        if (token) return token;
+        var fromUrl = new URLSearchParams(location.search).get("token");
+        if (fromUrl) {
+            token = fromUrl;
+            try { localStorage.setItem("rf_token", token); } catch (e) {}
+            history.replaceState(null, "", location.pathname);
+        } else {
+            try { token = localStorage.getItem("rf_token"); } catch (e) {}
+        }
+        return token;
+    }
+
+    function getSessionId() {
+        if (sessionId) return sessionId;
+        try { sessionId = sessionStorage.getItem("rf_session_id"); } catch (e) {}
+        if (!sessionId) {
+            sessionId = window.crypto && crypto.randomUUID
+                ? crypto.randomUUID()
+                : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+                    var r = Math.random() * 16 | 0;
+                    return (c === "x" ? r : (r & 3 | 8)).toString(16);
+                });
+            try { sessionStorage.setItem("rf_session_id", sessionId); } catch (e) {}
+        }
+        return sessionId;
+    }
+
+    function connect() {
+        var activeSessionId = getSessionId();
+        console.info("RF session: connecting", activeSessionId);
+        var proto = location.protocol === "https:" ? "wss://" : "ws://";
+        var url = proto + location.host + "/ws";
+        var params = new URLSearchParams();
+        params.set("sid", activeSessionId);
+        var t = getToken();
+        if (t) params.set("token", t);
+        socket = new WebSocket(url + "?" + params.toString());
+        window.rfSocket = socket;
+
+        socket.onopen = function () {
+            console.info("RF session: websocket open", activeSessionId);
+            setStatus(rawMode ? "Conectado (raw), esperando pantalla\u2026" : "Conectado", true);
+            reconnectDelay = 1000;
+        };
+        socket.onmessage = function (ev) {
+            var msg;
+            try { msg = JSON.parse(ev.data); } catch (e) { return; }
+            if (msg.type === "screen") renderScreen(msg);
+            else if (msg.type === "error") setStatus(msg.text, false);
+        };
+        socket.onclose = function (ev) {
+            console.warn("RF session: websocket closed", activeSessionId, ev.code, ev.reason);
+            setStatus("Conexion perdida, reintentando\u2026", false);
+            setTimeout(connect, reconnectDelay);
+            reconnectDelay = Math.min(reconnectDelay * 2, 10000);
+        };
+        socket.onerror = function () {
+            socket.close();
+        };
+    }
+
+    function renderScreen(msg) {
+        latestScreen = msg;
+        console.debug("screen snapshot:", msg);
+        if (rawMode) {
+            renderRaw(msg);
+            return;
+        }
+        var screen = new WebScreen(msg.rows || [], msg.cursor || [0, 0]);
+        WLEvent.emit("ParseScreen", screen);
+        var footerText = (msg.rows && msg.rows[11] || "").trim();
+        var screenRoot = document.getElementById("screen");
+        var footerAlreadyRendered = Array.prototype.some.call(
+            screenRoot.querySelectorAll(".rf-footer"),
+            function (footer) { return !!footer.textContent.trim(); }
+        );
+        if (footerText && !footerAlreadyRendered && !screenRoot.querySelector(".rf-button")) {
+            Array.prototype.forEach.call(screenRoot.querySelectorAll(".rf-footer"), function (footer) {
+                if (!footer.querySelector(".rf-button, input") && !footer.textContent.trim()) {
+                    footer.remove();
+                }
+            });
+            var footerNotice = document.createElement("div");
+            footerNotice.className = "rf-footer-message";
+            footerNotice.textContent = footerText;
+            screenRoot.appendChild(footerNotice);
+        }
+        var cur = msg.cursor || [0, 0];
+        if (!RF.focusAt(cur[0], cur[1])) {
+            RF.applyPendingFocus();
+        }
+    }
+
+    function renderRaw(msg) {
+        var root = document.getElementById("screen");
+        root.innerHTML = "";
+        var pre = document.createElement("pre");
+        pre.className = "rf-raw";
+        pre.textContent = (msg.rows || []).join("\n");
+        root.appendChild(pre);
+        setStatus("Conectado (raw) | " + (msg.rows || []).length + " filas", true);
+    }
+
+    document.addEventListener("keydown", function (ev) {
+        var tag = ev.target && ev.target.tagName;
+        var isProxyInput = ev.target && ev.target.id === "mobile-keyboard-proxy";
+
+        // Function keys and Escape always go to the RF host.
+        if (/^F[1-8]$/.test(ev.key) || ev.key === "Escape") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            ev.stopImmediatePropagation();
+            RF.send({ type: "key", name: ev.key === "Escape" ? "ESC" : ev.key });
+            return;
+        }
+
+        var isTextInput = (tag === "INPUT" && !isProxyInput) || tag === "TEXTAREA";
+        if (isTextInput && (ev.key === "ArrowUp" || ev.key === "ArrowDown")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            ev.stopImmediatePropagation();
+            var focusableFields = document.querySelectorAll("#screen input.rf-field:not([readonly])");
+            if (focusableFields.length) {
+                var currentIndex = Array.prototype.indexOf.call(focusableFields, ev.target);
+                var nextIndex;
+                if (ev.key === "ArrowDown") {
+                    nextIndex = currentIndex < 0 ? 0 : Math.min(currentIndex + 1, focusableFields.length - 1);
+                } else {
+                    nextIndex = currentIndex < 0 ? focusableFields.length - 1 : Math.max(currentIndex - 1, 0);
+                }
+                focusableFields[nextIndex].focus();
+                if (focusableFields[nextIndex].select) focusableFields[nextIndex].select();
+            }
+            return;
+        }
+
+        // Preserve native caret movement for Left/Right while editing a field.
+        if (isTextInput && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) return;
+
+        if (!isTextInput && (ev.key === "ArrowUp" || ev.key === "ArrowDown" ||
+            ev.key === "ArrowLeft" || ev.key === "ArrowRight")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            ev.stopImmediatePropagation();
+            RF.send({ type: "key", name: ev.key.replace("Arrow", "").toUpperCase() });
+            return;
+        }
+
+        if ((tag === "INPUT" && !isProxyInput) || tag === "BUTTON" || tag === "TEXTAREA") return;
+        if (isProxyInput) {
+            proxyKeydownSentText = false;
+            if (proxyComposing || ev.isComposing || ev.keyCode === 229) return;
+        }
+        if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+        var msg = null;
+        if (ev.key === "Enter") msg = { type: "key", name: "ENTER" };
+        else if (ev.key === "Backspace") msg = { type: "key", name: "BACKSPACE" };
+        else if (ev.key === "Tab") msg = { type: "key", name: "TAB" };
+        else if (ev.key === "Escape") msg = { type: "key", name: "ESC" };
+        else if (/^F[1-9]$/.test(ev.key)) msg = { type: "key", name: ev.key };
+        else if (ev.key.length === 1) msg = { type: "text", text: ev.key };
+        if (msg) {
+            ev.preventDefault();
+            RF.send(msg);
+            if (isProxyInput && msg.type === "text") proxyKeydownSentText = true;
+        }
+    }, true);
+
+    connect();
+})();

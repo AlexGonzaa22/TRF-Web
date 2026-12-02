@@ -1,0 +1,38 @@
+# Decisions log (append-only)
+
+Every significant decision: date, options considered, the why. Newest first.
+
+## 2026-12-02 — Plan `frontend-quality-pass` drafted (phase `plan`)
+
+- **State ownership:** the connection state machine lives in `app.js` (sole socket owner, per constitution 8) and the shim enforces one send gate that all browser→host paths funnel through. Options: (a) gate only in the shim — rejected, `app.js` sends directly (keyboard) and would bypass it; (b) logic in the frozen Velocity script — rejected, constitution 4. Chosen: **state in app + gate in shim** (double insurance; AC4 "truly non-sending").
+- **Sequencing:** cosmetic tasks first (copy, theming, touch/safe-area), state machine last among code tasks, live-host verification last overall — each step independently verifiable with the syntax gate + dev tools.
+- **Proof model:** no test runner exists, so per-AC proof = static gate + devtools measurement + live-host e2e (AC3/AC4/AC7), per constitution 2–3.
+- **Risk ranked first:** disabling/readonly of fields may break the frozen script's post-reconnect expectations — retired by a grep spike before implementation + live-host re-enablement check.
+
+## 2026-12-02 — Spec `frontend-quality-pass` clarified (phase `clarify`)
+
+- **Q1 — connection-state visibility.** Options: (a) always-visible connected indicator; (b) problem states only. Chosen: **b** — reconnecting/error banners are shown, connected is implied by the host screen rendering. Why: AGENTS.md already hides the connected banner; no permanent chrome added. Baked into the spec ("What the user can do", Non-goals).
+- **Three suposiciones validated (held):** visual direction A, reconnection without input queuing, 44px via web-frame padding. User: "las 3 siguen en pie".
+- **Two new suposiciones tomadas:** local menu actions usable during a drop; dropped taps/keys are silent (no per-tap notice). Recorded in the spec with basis and risk.
+- **Left as is:** metrics (decisión diferida); "same screen" detection (área no formulable, not graduated).
+- **Non-goal added:** no new assets/page chrome (favicon, manifest, icons).
+- **Outcome:** spec `status` moved `draft` → `clarified`; `rsc spec gate` re-run green. Stage 2 closes; next is `plan`.
+
+## 2026-12-02 — Spec `frontend-quality-pass` created (phase `specify`)
+
+- **Scope:** one spec with three workstreams — visual, mobile UX, stability — because they share the same frontend surface; `plan` will decompose into tasks.
+- **Visual direction: "refinement in place" (approach A).** Options: A refinement; B component re-skin (fragile vs Velocity inline styles); C dual layout (divergence risk). Chosen: **A**. Why: first quality pass, minimum risk against the host/Velocity layout contract (constitution 4–7, 14).
+- **Reconnection: visible state + input disabled, no blind queuing (approach A).** Options: A block+visible; B queue+replay (wrong-action risk in the warehouse); C partial queue (over-engineered). Chosen: **A**. Why: after a drop the host screen may have changed; replaying buffered keystrokes is unsafe. Recorded as `suposición tomada` in the spec's Points to clarify.
+- **UI language: Spanish** for all menu items, states and notices (mixed English/Spanish today).
+- **Stability scope:** reconnection indicator + input gating + smooth snapshot render; metrics deferred (user choice); backend unchanged (grace period already covers it).
+- **Execution:** gated flow (user chose "con gates" over autopilot).
+- **Approval:** the user approved the final spec (post fresh-eyes fixes) on 2026-12-02 — "Aprobada, a clarify". Stage 2 continues to `clarify`; spec status moves `draft` → `clarified` when clarify closes.
+
+## 2026-12-02 — Constitution v1.0.0 interview (phase `constitution`)
+
+- **Quality bar: "estatus actual".** Options: (a) current state — `node --check`, `py_compile`, `--help`, live-host validation; (b) + minimal backend tests; (c) tests + linters. Chosen: **a**. Why: matches AGENTS.md and the project's operational reality (no build step, validated against the changing live host); (b)/(c) remain a future decision.
+- **UX floor: touch + keyboard.** Options: (a) touch-first; (b) touch + keyboard; (c) WCAG AA. Chosen: **b**. Why: warehouse operators run Android with one finger, but F1–F8/Escape/arrow navigation in a desktop browser is part of the existing contract.
+- **Performance: no explicit budget.** Options: (a) keep current render model, no budget; (b) <100 ms 40×25 snapshot budget; (c) budget + frame-drop metrics. Chosen: **a**. Why: the render model (idle snapshot + live toggle) is the bar; budgets would add instrumentation the project has no place to put yet.
+- **Security floor: AGENTS.md rules.** Options: (a) no secrets in code/logs + TLS & `RF_ACCESS_TOKEN` outside trusted LAN; (b) token always required. Chosen: **a**. Why: (a) is what AGENTS.md/README already enforce; (b) adds friction for the trusted-LAN primary use case.
+- **Ratification: YES (2026-12-02).** The user ratified the draft; `status` is now `ratified` and v1.0.0 is in force.
+- **Sello:** `.rsc/sello-config.json` written with `risk.raise` patterns for the always-human paths (credentials, token/auth); sello currently disabled (`rsc sello status` → `enabled: false`), so enforcement activates when it is enabled.

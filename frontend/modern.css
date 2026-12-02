@@ -1,0 +1,124 @@
+.modern-page #screen.modern-screen {
+    width: 100%;
+    max-width: 1100px;
+    gap: 8px;
+    padding: clamp(6px, 1.2vw, 14px);
+}
+
+.modern-header {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: clamp(18px, 4vw, 28px);
+    text-align: center;
+}
+
+.modern-row {
+    display: grid;
+    width: 100%;
+    align-items: center;
+    min-height: clamp(30px, 3.6vw, 42px);
+    gap: 0;
+}
+
+.modern-label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: pre;
+    color: var(--fg);
+    font-size: clamp(11px, 1.3vw, 16px);
+    font-weight: 700;
+}
+
+.modern-field {
+    box-sizing: border-box;
+    min-width: max(100%, 2.4em);
+    width: 100%;
+    min-height: clamp(28px, 3.5vw, 42px);
+    padding: clamp(2px, .45vw, 6px);
+    border: 2px solid var(--field-border);
+    border-radius: 4px;
+    background: var(--field-bg);
+    color: var(--field-fg);
+    font: 700 clamp(12px, 1.5vw, 18px) ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+}
+
+.modern-field.is-readonly {
+    border-color: var(--readonly-border);
+    background: var(--readonly-bg);
+    color: var(--readonly-fg);
+}
+
+.modern-field:focus {
+    outline: 2px solid #ffd54f;
+}
+
+.modern-menu-choice {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--menu-item-border);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: left;
+}
+
+.modern-footer {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    margin-top: auto;
+}
+
+.modern-action {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 10px 5px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    font: 700 14px ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+
+.modern-footer-message {
+    width: 100%;
+    margin-top: auto;
+    padding: 12px;
+    border-radius: 6px;
+    background: var(--danger);
+    color: #fff;
+    font-weight: 700;
+    text-align: center;
+}
+
+.modern-terminal-list {
+    width: 100%;
+    margin: 0;
+    color: var(--fg);
+    font: 700 clamp(13px, 1.5vw, 18px) ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+}
+
+.modern-terminal-row {
+    min-height: 1.35em;
+    white-space: pre;
+}
+
+.modern-terminal-row.is-selected {
+    padding: 2px 6px;
+    margin: 0 -6px;
+    border-radius: 5px;
+    background: var(--selection-bg);
+    outline: 1px solid var(--selection-border);
+}
+
+#modern-menu .rf-menuitem {
+    font-weight: 700;
+}

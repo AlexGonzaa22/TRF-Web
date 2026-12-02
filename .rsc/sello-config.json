@@ -1,0 +1,13 @@
+{
+  "risk": {
+    "raise": [
+      "RF_TELNET_PASS",
+      "telnet-pass",
+      "password",
+      "credential",
+      "secret",
+      "RF_ACCESS_TOKEN",
+      "auth"
+    ]
+  }
+}

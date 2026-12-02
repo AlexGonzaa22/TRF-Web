@@ -1,0 +1,64 @@
+version: 1
+project:
+  root: .
+  stacks: [python, fastapi, vanilla-js]
+  package_managers: [pip]          # backend only, via backend/.venv; frontend has no build step
+  monorepo: false
+  signals:
+    - backend/requirements.txt (FastAPI, Uvicorn standard, pyte)
+    - backend/main.py (Telnet bridge, WebSocket, KEYMAP)
+    - frontend/*.js + index.html (no package.json, no build pipeline)
+    - launch_trf_web_server.bat (Windows launcher)
+sdd:
+  artifact_store: 02-DOCS/wiki/sdd
+  execution_mode: interactive     # autopilot off; gates pause for the human
+  registry_path: .rsc/skill-registry.json
+  review_budget:
+    line_budget: 400
+    file_budget: 12
+  delivery_strategy:
+    default: ask-on-risk
+testing:
+  strict_tdd: false               # GAP: no test runner exists; syntax gates only (constitution 2)
+  runners: []
+  commands:
+    apply:
+      - node --check frontend/app.js
+      - node --check frontend/velocity-shim.js
+      - backend/.venv/Scripts/python.exe -m py_compile backend/main.py
+    verify:
+      - node --check frontend/app.js
+      - node --check frontend/velocity-shim.js
+      - backend/.venv/Scripts/python.exe -m py_compile backend/main.py
+      - backend/.venv/Scripts/python.exe backend/main.py --help
+phase_rules:
+  proposal: optional-on-ambiguity
+  specify: requires intent or proposal
+  plan: requires spec
+  tasks: requires plan and spec
+  analyze: requires spec plan tasks
+  implement: requires analyze pass, strict_tdd when testing.strict_tdd is true
+  verify: requires spec tasks evidence
+  archive: requires verify record and review/ship outcome
+models:
+  enabled: false              # opt-in master switch; false = honor session model, announce nothing
+  provider: anthropic         # which provider the tiers below resolve to
+  tiers:
+    heavy: claude-opus-5-5
+    balanced: claude-sonnet-5-5
+    light: claude-haiku-5-5
+  phases:
+    constitution: heavy
+    specify: balanced
+    clarify: balanced
+    plan: heavy
+    tasks: balanced
+    analyze: heavy
+    implement: balanced
+    verify: balanced
+    review: heavy
+    ship: light
+    debug: heavy
+    worktrees: light
+    sdd-init: light
+  overrides: {}               # per-phase tier overrides set by the user
