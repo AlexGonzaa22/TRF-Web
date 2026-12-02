@@ -1,13 +1,13 @@
 {
   "risk": {
     "raise": [
-      "RF_TELNET_PASS",
-      "telnet-pass",
-      "password",
-      "credential",
-      "secret",
-      "RF_ACCESS_TOKEN",
-      "auth"
+      { "pattern": "(^|/)[^/]*RF_TELNET_PASS", "class": "secrets", "tier": 2 },
+      { "pattern": "(^|/)[^/]*RF_ACCESS_TOKEN", "class": "secrets", "tier": 2 },
+      { "pattern": "(^|/)[^/]*telnet.pass", "class": "secrets", "tier": 2 },
+      { "pattern": "(^|/)[^/]*[pP]assword", "class": "secrets", "tier": 2 },
+      { "pattern": "(^|/)[^/]*[cC]redential", "class": "secrets", "tier": 2 },
+      { "pattern": "(^|/)[^/]*[sS]ecret", "class": "secrets", "tier": 2 },
+      { "pattern": "(^|/)[^/]*[aA]uth", "class": "secrets", "tier": 2 }
     ]
   }
 }
