@@ -1,41 +1,45 @@
 :root {
-    --bg: #101418;
-    --panel: #1c2128;
-    --fg: #e8eaed;
+    --background: #101418;
+    --surface: #1c2128;
+    --text: #e8eaed;
     --muted: #9aa0a6;
     --accent: #1a73e8;
+    --accent-fg: #ffffff;
     --danger: #dc3545;
     --menu-shadow: 0 2px 8px rgba(0, 0, 0, .3);
     --field-bg: #f2f4f2;
     --field-fg: #111;
     --field-border: #1a73e8;
-    --readonly-bg: #dfe3df;
-    --readonly-fg: #555;
-    --readonly-border: #9aa0a6;
+    --field-ro-bg: #dfe3df;
+    --field-ro-text: #555;
+    --field-ro-border: #9aa0a6;
     --menu-item-border: #2c3440;
     --menu-recessed: #151a1f;
     --selection-bg: #243b52;
     --selection-border: #4b9bea;
+    --focus-ring: #1a4fbf;
 }
 
 :root[data-theme="light"] {
-    --bg: #f2f4f2;
-    --panel: #ffffff;
-    --fg: #17212b;
+    --background: #f2f4f2;
+    --surface: #ffffff;
+    --text: #17212b;
     --muted: #5f6b75;
     --accent: #3c88c8;
+    --accent-fg: #05121e;
     --danger: #c62828;
     --menu-shadow: 0 2px 8px rgba(0, 0, 0, .22);
     --field-bg: #ffffff;
     --field-fg: #111;
     --field-border: #3c88c8;
-    --readonly-bg: #e5e9ec;
-    --readonly-fg: #404a52;
-    --readonly-border: #8b969e;
+    --field-ro-bg: #e5e9ec;
+    --field-ro-text: #404a52;
+    --field-ro-border: #8b969e;
     --menu-item-border: #d0d7dc;
     --menu-recessed: #e8edf0;
     --selection-bg: #d6e9f8;
     --selection-border: #3c88c8;
+    --focus-ring: #1a4fbf;
 }
 
 * { box-sizing: border-box; }
@@ -47,8 +51,8 @@ html, body {
 
 body {
     font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
-    background: var(--bg);
-    color: var(--fg);
+    background: var(--background);
+    color: var(--text);
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
@@ -99,14 +103,14 @@ body {
 }
 
 .rf-field[readonly] {
-    background: var(--readonly-bg);
-    border-color: var(--readonly-border);
-    color: var(--readonly-fg);
+    background: var(--field-ro-bg);
+    border-color: var(--field-ro-border);
+    color: var(--field-ro-text);
 }
 
 .rf-header {
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-fg);
     padding: 10px 12px;
     font-weight: bold;
     border-radius: 6px;
@@ -117,7 +121,7 @@ body {
     white-space: pre;
     width: 100% !important;
     min-width: 0;
-    color: var(--fg);
+    color: var(--text);
     line-height: 1.35;
 
     font-weight: 700;
@@ -139,13 +143,13 @@ body {
     font-weight: 700;}
 
 .rf-field:focus {
-    outline: 2px solid #ffd54f;
+    outline: 2px solid var(--focus-ring);
 }
 
 .rf-button {
     font-family: inherit;
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-fg);
     border: 0;
     border-radius: 6px;
     padding: 12px 8px;
@@ -172,8 +176,8 @@ body {
 .rf-menuitem {
     font-family: inherit;
     text-align: left;
-    background: var(--panel);
-    color: var(--fg);
+    background: var(--surface);
+    color: var(--text);
     border: 1px solid var(--menu-item-border);
     border-radius: 6px;
     padding: 14px 12px;

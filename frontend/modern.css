@@ -10,7 +10,7 @@
     padding: 8px 12px;
     border-radius: 6px;
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-fg);
     font-weight: 700;
     font-size: clamp(18px, 4vw, 28px);
     text-align: center;
@@ -28,7 +28,7 @@
     min-width: 0;
     overflow: hidden;
     white-space: pre;
-    color: var(--fg);
+    color: var(--text);
     font-size: clamp(11px, 1.3vw, 16px);
     font-weight: 700;
 }
@@ -47,13 +47,13 @@
 }
 
 .modern-field.is-readonly {
-    border-color: var(--readonly-border);
-    background: var(--readonly-bg);
-    color: var(--readonly-fg);
+    border-color: var(--field-ro-border);
+    background: var(--field-ro-bg);
+    color: var(--field-ro-text);
 }
 
 .modern-field:focus {
-    outline: 2px solid #ffd54f;
+    outline: 2px solid var(--focus-ring);
 }
 
 .modern-menu-choice {
@@ -61,8 +61,8 @@
     padding: 12px;
     border: 1px solid var(--menu-item-border);
     border-radius: 6px;
-    background: var(--panel);
-    color: var(--fg);
+    background: var(--surface);
+    color: var(--text);
     font-family: inherit;
     font-size: 16px;
     font-weight: 700;
@@ -83,7 +83,7 @@
     border: 0;
     border-radius: 6px;
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-fg);
     font: 700 14px ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
     overflow-wrap: anywhere;
 }
@@ -102,7 +102,7 @@
 .modern-terminal-list {
     width: 100%;
     margin: 0;
-    color: var(--fg);
+    color: var(--text);
     font: 700 clamp(13px, 1.5vw, 18px) ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
 }
 

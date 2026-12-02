@@ -64,8 +64,8 @@
     menuToggle.style.height = "44px";
     menuToggle.style.border = "0";
     menuToggle.style.borderRadius = "8px";
-    menuToggle.style.background = "var(--panel)";
-    menuToggle.style.color = "var(--fg)";
+    menuToggle.style.background = "var(--surface)";
+    menuToggle.style.color = "var(--text)";
     menuToggle.style.fontSize = "24px";
     menuToggle.style.boxShadow = "var(--menu-shadow)";
 
@@ -77,7 +77,7 @@
     menuPanel.style.minWidth = "150px";
     menuPanel.style.padding = "6px";
     menuPanel.style.borderRadius = "8px";
-    menuPanel.style.background = "var(--panel)";
+    menuPanel.style.background = "var(--surface)";
     menuPanel.style.boxShadow = "var(--menu-shadow)";
 
     function createMenuItem(label) {
@@ -90,7 +90,7 @@
         button.style.border = "0";
         button.style.borderRadius = "4px";
         button.style.background = "transparent";
-        button.style.color = "var(--fg)";
+        button.style.color = "var(--text)";
         button.style.font = "inherit";
         button.style.textAlign = "left";
         return button;

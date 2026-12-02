@@ -51,3 +51,34 @@ restarts: a task recorded `status: complete` here is DONE — never re-dispatch 
 - decision: console-only dev strings (console.info/warn, "mostrarValorDebug:")
   left in English — developer console, not operator-visible; AC1 scope is
   operator UI. Recorded here, not in decisions.md (no plan deviation).
+
+## T003 — 2026-12-02
+- status: complete
+- red: done-check measured 3 WCAG contrast failures pre-edit — (1) focus ring
+  `#ffd54f` on the light field card (`#f2f4f2` dark / `#ffffff` light) = 1.28:1 /
+  1.41:1, below the ≥3:1-vs-field-bg rule; (2) white `#fff` on the light-theme
+  Velocity blue `#3c88c8` = 3.78:1 on `.rf-header`/`.rf-button`/`.modern-header`/
+  `.modern-action`, below the ≥4.5:1 body rule. Read-only vs editable already
+  differed in bg AND text.
+- green: token contract brought to §3 names in both theme scopes; new `--focus-ring`
+  `#1a4fbf` (6.52:1 dark / 7.21:1 light vs field bg) and new `--accent-fg`
+  (`#ffffff` on `#1a73e8` = 4.51:1; `#05121e` on `#3c88c8` = 4.99:1). All 15 AC10
+  pairs now PASS. `node --check` ×4 exit 0; zero dangling old tokens
+  (`--bg`/`--panel`/`--fg`/`--readonly-*`); every `var(--token)` consumer
+  cross-checked against the defined set (no undefined references); `.rf-raw`
+  untouched (`#000`/`#33ff33`, AC6); no `outline: none` anywhere.
+- files: frontend/style.css, frontend/modern.css, frontend/app.js, frontend/modern.js
+- risk: tier 1 (default class on the four task paths, scoped run) — 1 reviewer
+- review: 1 reviewer, inline adversarial (fresh-context subagents unavailable this
+  session — user constraint) → 0 findings. Proactively verified focus ring ≥3:1 even
+  on a read-only field bg (`#1a4fbf` vs `#dfe3df` = 5.54:1, vs `#e5e9ec` = 5.90:1)
+  and that the JS inline-style `var()` consumers still resolve after the rename
+  (menu button/panel now `var(--surface)`/`var(--text)`, cascaded from `:root`,
+  live on theme flip).
+- controls: tests N/A (no runner configured) · build ✅ (node --check ×4 exit 0) ·
+  security ✅ (CSS / inline-style tokens only; no input/authz/secrets touched;
+  `.rf-raw` raw palette unchanged) · traceability ✅ (AC10 + AC6) · frozen file ✅
+  (not touched)
+- decision: kept the light-theme accent at the mandated Velocity blue `#3C88C8`
+  (AGENTS.md design intent) and met 4.5:1 by choosing a dark `--accent-fg`
+  `#05121e` rather than darkening the blue — passes while honoring the design.

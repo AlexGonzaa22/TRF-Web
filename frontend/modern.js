@@ -94,8 +94,8 @@
     menuToggle.style.height = "44px";
     menuToggle.style.border = "0";
     menuToggle.style.borderRadius = "8px";
-    menuToggle.style.background = "var(--panel)";
-    menuToggle.style.color = "var(--fg)";
+    menuToggle.style.background = "var(--surface)";
+    menuToggle.style.color = "var(--text)";
     menuToggle.style.fontSize = "24px";
 
     var menuPanel = document.createElement("div");
@@ -106,7 +106,7 @@
     menuPanel.style.minWidth = "175px";
     menuPanel.style.padding = "6px";
     menuPanel.style.borderRadius = "8px";
-    menuPanel.style.background = "var(--panel)";
+    menuPanel.style.background = "var(--surface)";
     menuPanel.style.boxShadow = "var(--menu-shadow)";
 
     function menuItem(label) {
