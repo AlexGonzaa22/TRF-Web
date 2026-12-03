@@ -48,5 +48,11 @@ No es un fallo: filas 0 = cabecera, 1-10 = cuerpo, 11 = pie es el formato del ho
 - `rsc risk` no respondió (timeout 120 s); nivel estimado a mano: 1.
 - Docs vivas actualizadas al nombre `.js`: AGENTS.md, README.md, REVIEW.md, constitution.md.
 
+Verify por tarea, 2026-12-03, antes del commit:
+- tests: PASS — sonda CDP + control negativo + regresión de listas (la regresión se pasó antes del último ajuste del aviso, que solo toca la rama de respaldo).
+- build: PASS — `node --check` x4, `py_compile`, `--help`.
+- seguridad: SUSTITUIDA — revisión manual del diff, sin sinks nuevos (`innerHTML`/`eval`); no hay herramienta de auditoría. No detecta fallos fuera de esos patrones.
+- trazabilidad: PASS — cada comportamiento está en el checklist.
+
 ## Next
-Probar en el host real y hacer commit cuando el usuario lo decida.
+Commit hecho (2026-12-03). Pendiente: probar ESC en `/` contra el host real.
