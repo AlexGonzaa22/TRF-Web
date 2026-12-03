@@ -8,6 +8,7 @@ Index of `02-DOCS/wiki/` content. One line per artifact, newest work first.
 | --- | --- |
 | FTD — Listas L2/L3: flechas (DECCKM), Enter y toque en / y /modern (done 2026-12-02) | `02-DOCS/wiki/ftd/list-arrows.md` |
 | FTD — Renderizadores: robustez, fidelidad y limpieza; ESC sin NUL, respaldo en bruto (done 2026-12-03) | `02-DOCS/wiki/ftd/renderers-hardening.md` |
+| FTD — Operario: conservar lo tecleado entre repintados y aviso de error con vibración/pitido (done 2026-12-03) | `02-DOCS/wiki/ftd/operator-input-and-alerts.md` |
 | Verification — Frontend polish 2 (pre-commit, PASS 2026-12-02) | `02-DOCS/wiki/sdd/verifications/frontend-polish-2-2026-12-02.md` |
 | Spec — Frontend polish 2 (text scale · connection dot · copy screen; implemented + verified) | `02-DOCS/wiki/sdd/specs/frontend-polish-2.md` |
 | Progress ledger — Frontend quality pass (T001–T007 loop, append-only) | `02-DOCS/wiki/sdd/progress/frontend-quality-pass.md` |
