@@ -1,7 +1,7 @@
 /*
  * Browser shim for the Velocity (Wavelink) screen API.
  *
- * Implements the subset of the API used by ModernScreen.js:
+ * Implements the subset of the API used by velocity_table_pares.js:
  *   screen.getTextAt / createHeader / createDataLabel / createField /
  *   createButton / createMenuItem / createFooter / createTable /
  *   createSpanGroup / createEmpty / add
@@ -22,6 +22,20 @@
         if (cls) e.className = cls;
         if (text !== undefined && text !== null) e.textContent = text;
         return e;
+    }
+
+    // Velocity {hex:XXXX} encodes one character per 4 hex digits (001B = ESC).
+    // The bridge's "raw" message takes bytes, so each character becomes one
+    // byte; anything above 0xFF cannot be sent on this 8-bit link and becomes "?".
+    // A string that is not a multiple of 4 digits is taken as plain bytes.
+    function velocityHexToBytes(hex) {
+        if (hex.length % 4 !== 0) return hex.length % 2 === 0 ? hex : "0" + hex;
+        var out = "";
+        for (var i = 0; i < hex.length; i += 4) {
+            var code = parseInt(hex.substr(i, 4), 16);
+            out += (code > 0xFF ? 0x3F : code).toString(16).padStart(2, "0");
+        }
+        return out;
     }
 
     class Component {
@@ -51,6 +65,10 @@
         }
     }
 
+    class Container extends Component {
+        add(c) { if (c && c.el) this.el.appendChild(c.el); }
+    }
+
     class DataLabel extends Component {
         constructor(row, col, text) {
             super("span", "rf-label", text);
@@ -62,28 +80,21 @@
     class Field extends Component {
         constructor(row, col, len) {
             super("input", "rf-field");
+            var width = len > 0 ? len : 1;
             this.row = row;
             this.col = col;
-            var width = len > 0 ? len : 1;
             this.el.type = "text";
             this.el.maxLength = width;
             this.el.style.width = width + "ch";
             this.el.dataset.row = row;
             this.el.dataset.col = col;
-			this.el.readOnly = true; // editable only once a {focus:...} command is set
+            this.el.readOnly = true; // editable only once a {focus:...} command is set
             var field = this;
             this.el.addEventListener("keydown", function (ev) {
-                if (ev.key === "Enter") {
-                    ev.preventDefault();
-                    RF.send({
-                        type: "text",
-                        text: field.el.value,
-                        row: field.row,
-                        col: field.col,
-                        submit: true
-                    });
-                    field.el.blur();
-                }
+                if (ev.key !== "Enter") return;
+                ev.preventDefault();
+                RF.send({ type: "text", text: field.el.value, row: field.row, col: field.col, submit: true });
+                field.el.blur();
             });
         }
     }
@@ -91,6 +102,7 @@
     class Button extends Component {
         constructor(row, col, caption, action) {
             super("button", "rf-button", caption);
+            this.el.type = "button";
             this.el.addEventListener("click", function () {
                 if (action) RF.sendCommand(action);
             });
@@ -100,95 +112,74 @@
     class MenuItem extends Component {
         constructor(row, col, caption, command) {
             super("button", "rf-menuitem", caption);
+            this.el.type = "button";
             this.el.addEventListener("click", function () {
                 if (command) RF.send({ type: "text", text: String(command) });
             });
         }
     }
 
-    class Footer extends Component {
-        constructor(row, col) {
-            super("div", "rf-footer");
-        }
-        add(c) { this.el.appendChild(c.el); }
+    class Footer extends Container {
+        constructor() { super("div", "rf-footer"); }
     }
 
-    class Table extends Component {
+    class Table extends Container {
         constructor(row, col, rows, cols) {
             super("div", "rf-table");
-            rows = Math.max(1, rows || 1);
-            cols = Math.max(1, cols || 1);
-            this.el.style.display = "grid";
-            this.el.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
-            this.el.style.alignItems = "center";
-            this.el.style.gridTemplateRows = "repeat(" + rows + ", auto)";
+            var s = this.el.style;
+            s.display = "grid";
+            s.gridTemplateColumns = "repeat(" + Math.max(1, cols || 1) + ", minmax(0, 1fr))";
+            s.gridTemplateRows = "repeat(" + Math.max(1, rows || 1) + ", auto)";
+            s.alignItems = "center";
         }
-        add(c) { this.el.appendChild(c.el); }
         addToCell(c, r, col) {
+            if (!c || !c.el) return;
             c.el.style.gridRowStart = String(r + 1);
             c.el.style.gridColumnStart = String(col + 1);
             this.el.appendChild(c.el);
         }
     }
 
-    class SpanGroup extends Component {
-        constructor() {
-            super("div", "rf-spangroup");
-        }
-        add(c) { this.el.appendChild(c.el); }
+    class SpanGroup extends Container {
+        constructor() { super("div", "rf-spangroup"); }
         alignRight() { this.el.style.justifyContent = "flex-end"; return this; }
         alignLeft() { this.el.style.justifyContent = "flex-start"; return this; }
         alignCenter() { this.el.style.justifyContent = "center"; return this; }
     }
 
-    function WebScreen(grid, cursor) {
-        this.grid = grid || [];
-        this.cursor = cursor || [0, 0];
-        this.root = document.getElementById("screen");
-        this.root.innerHTML = "";
+    class WebScreen {
+        constructor(grid, cursor) {
+            this.grid = grid || [];
+            this.cursor = cursor || [0, 0];
+            this.root = document.getElementById("screen");
+            if (this.root) this.root.replaceChildren();
+            pendingFocus = null; // never carry focus over from a previous (possibly failed) render
+        }
+        getTextAt(row, col, len) {
+            var line = String(this.grid[row] || "");
+            if (len === undefined || len === null) len = line.length;
+            return line.substring(col, col + Math.max(0, len));
+        }
+        createHeader(row, col, text) { return new Component("div", "rf-header", text); }
+        createDataLabel(row, col, text) { return new DataLabel(row, col, text); }
+        createField(row, col, len) {
+            var field = new Field(row, col, len);
+            var text = this.getTextAt(row, col, len).replace(/\s+$/, "");
+            if (text) field.el.value = text;
+            return field;
+        }
+        createButton(row, col, caption, action) { return new Button(row, col, caption, action); }
+        createMenuItem(row, col, caption, command) { return new MenuItem(row, col, caption, command); }
+        createFooter(row, col) { return new Footer(row, col); }
+        createTable(row, col, rows, cols) { return new Table(row, col, rows, cols); }
+        createSpanGroup() { return new SpanGroup(); }
+        createEmpty() { return new Component("span", "rf-empty"); }
+        add(c) { if (this.root && c && c.el) this.root.appendChild(c.el); }
     }
-    WebScreen.prototype.getTextAt = function (row, col, len) {
-        var line = this.grid[row] || "";
-        if (len === undefined || len === null) len = line.length;
-        return line.substring(col, col + len);
-    };
-    WebScreen.prototype.createHeader = function (row, col, text) {
-        return new Component("div", "rf-header", text);
-    };
-    WebScreen.prototype.createDataLabel = function (row, col, text) {
-        return new DataLabel(row, col, text);
-    };
-    WebScreen.prototype.createField = function (row, col, len) {
-        var field = new Field(row, col, len);
-        var text = this.getTextAt(row, col, len).replace(/\s+$/, "");
-        if (text) field.el.value = text;
-        return field;
-    };
-    WebScreen.prototype.createButton = function (row, col, caption, action) {
-        return new Button(row, col, caption, action);
-    };
-    WebScreen.prototype.createMenuItem = function (row, col, caption, command) {
-        return new MenuItem(row, col, caption, command);
-    };
-    WebScreen.prototype.createFooter = function (row, col) {
-        return new Footer(row, col);
-    };
-    WebScreen.prototype.createTable = function (row, col, rows, cols) {
-        return new Table(row, col, rows, cols);
-    };
-    WebScreen.prototype.createSpanGroup = function () {
-        return new SpanGroup();
-    };
-    WebScreen.prototype.createEmpty = function () {
-        return new Component("span", "rf-empty");
-    };
-    WebScreen.prototype.add = function (c) {
-        if (c && c.el) this.root.appendChild(c.el);
-    };
 
     global.WebScreen = WebScreen;
 
-    global.RF = {
+    var RF = {
         send: function (msg) {
             // Gate (state) AND socket-open: both must hold or the frame is dropped
             // silently — nothing on the wire, nothing queued (plan §3, AC4).
@@ -203,19 +194,20 @@
             if (!cmd) return;
             var m;
             if ((m = /^\{hex:([0-9A-Fa-f]+)\}$/.exec(cmd))) {
-                this.send({ type: "raw", data: m[1] });
+                RF.send({ type: "raw", data: velocityHexToBytes(m[1]) });
             } else if ((m = /^\{([A-Za-z][A-Za-z0-9]*)\}$/.exec(cmd))) {
-                this.send({ type: "key", name: m[1] });
+                RF.send({ type: "key", name: m[1] });
             } else if (/^\{focus:\d+,\d+\}$/.test(cmd)) {
                 // handled by the Field command setter (pendingFocus)
             } else {
-                this.send({ type: "text", text: cmd });
+                RF.send({ type: "text", text: cmd });
             }
         },
         focusAt: function (row, col) {
             var inputs = document.querySelectorAll("#screen input.rf-field");
             for (var i = 0; i < inputs.length; i++) {
-                if (inputs[i].dataset.row == row && inputs[i].dataset.col == col) {
+                if (Number(inputs[i].dataset.row) === Number(row) &&
+                    Number(inputs[i].dataset.col) === Number(col)) {
                     inputs[i].focus();
                     if (inputs[i].select) inputs[i].select();
                     return true;
@@ -228,22 +220,34 @@
                 pendingFocus.el.focus();
                 if (pendingFocus.el.select) pendingFocus.el.select();
             } else {
-                var inputs = document.querySelectorAll("#screen input.rf-field:not([readonly])");
-                if (inputs.length) inputs[0].focus();
+                var first = document.querySelector("#screen input.rf-field:not([readonly])");
+                if (first) first.focus();
             }
             pendingFocus = null;
         }
     };
+    global.RF = RF;
 
     global.WLEvent = {
         handlers: {},
         on: function (name, fn) {
             (this.handlers[name] = this.handlers[name] || []).push(fn);
         },
+        // Runs every handler even if one throws. Returns false when any handler
+        // failed so the caller can fall back (app.js shows the raw screen).
         emit: function (name) {
             var args = Array.prototype.slice.call(arguments, 1);
             var list = this.handlers[name] || [];
-            for (var i = 0; i < list.length; i++) list[i].apply(null, args);
+            var ok = true;
+            for (var i = 0; i < list.length; i++) {
+                try {
+                    list[i].apply(null, args);
+                } catch (err) {
+                    ok = false;
+                    console.error("WLEvent '" + name + "' handler failed:", err);
+                }
+            }
+            return ok;
         }
     };
 

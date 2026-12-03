@@ -1,9 +1,9 @@
 # RF Web Bridge
 
-A browser interface for a warehouse RF application running over Telnet. The Python bridge maintains a Telnet connection, parses the terminal stream with `pyte`, and serves two frontends over HTTP/WebSocket: the legacy page reuses the existing Ivanti Velocity customization through `velocity-shim.js`, while `/modern` parses terminal rows into native JavaScript controls. The existing `velocity_table_pares.javascript` remains unchanged.
+A browser interface for a warehouse RF application running over Telnet. The Python bridge maintains a Telnet connection, parses the terminal stream with `pyte`, and serves two frontends over HTTP/WebSocket: the legacy page reuses the existing Ivanti Velocity customization through `velocity-shim.js`, while `/modern` parses terminal rows into native JavaScript controls. The existing `velocity_table_pares.js` remains unchanged.
 
 ```text
-Browser (velocity_table_pares.javascript + shim) <-- WebSocket --> Python bridge <-- Telnet --> RF host
+Browser (velocity_table_pares.js + shim) <-- WebSocket --> Python bridge <-- Telnet --> RF host
 ```
 
 ## Project layout
@@ -21,7 +21,7 @@ frontend/
   modern.css          Modern renderer layout and field styles
   style.css           Shared frontend layout and Dark/Light theme colors
   velocity-shim.js    Browser implementation of the Velocity screen API
-  velocity_table_pares.javascript  Existing Velocity customization; do not edit
+  velocity_table_pares.js  Existing Velocity customization; do not edit
 launch_trf_web_server.bat          Local Windows launcher using backend\.venv (ignored by Git)
 ```
 

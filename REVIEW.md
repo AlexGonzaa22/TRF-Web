@@ -12,18 +12,18 @@ Nit cap: **3** nits per review; the rest are dropped.
 
 The defect classes that actually hurt this project:
 
-1. **Editing `frontend/velocity_table_pares.javascript`** — the Android Ivanti Velocity customization must stay byte-identical (constitution 4). Any diff touching it is a blocker, no exceptions.
+1. **Editing `frontend/velocity_table_pares.js`** — the Android Ivanti Velocity customization must stay byte-identical (constitution 4). Any diff touching it is a blocker, no exceptions.
 2. **Wire drift** — a new `text`/`key`/`raw` variant or `KEYMAP` key added on one side only (constitution 6). Browser and backend disagreeing about key names breaks input silently.
 3. **Credential leakage** — a password, token or user value in source, a log line, a test fixture or a README example (constitution 12). Blocker.
 4. **Telnet re-establishment on WebSocket loss** — reconnecting Telnet when only the WS dropped, or deferring shutdown cleanup (constitution 8). Loses the operator's session.
 5. **Broken gesture chain** — the `#mobile-keyboard-proxy` focus/blur no longer called synchronously inside the click handler, or `requestFullscreen()` no longer called directly from the Fullscreen click (AGENTS.md). The Android keyboard / fullscreen stop working.
-6. **Script-order or global breakage** — `index.html` reordered, or a global removed that `velocity_table_pares.javascript` reads (constitution 5).
+6. **Script-order or global breakage** — `index.html` reordered, or a global removed that `velocity_table_pares.js` reads (constitution 5).
 7. **Re-render per keystroke** — a snapshot or input event triggering a full re-render (constitution 15).
 8. **Terminal geometry change** — 40×25 defaults or VT/ANSI assumptions altered without a recorded live-host check (constitution 7).
 
 ## Paths to skip
 
-- `frontend/velocity_table_pares.javascript` — read-only operational file; never review it for changes (flag if it *was* changed), never suggest edits.
+- `frontend/velocity_table_pares.js` — read-only operational file; never review it for changes (flag if it *was* changed), never suggest edits.
 - `backend/.venv/` — virtual environment, ignored.
 - `02-DOCS/` — documentation and SDD artifacts; review only for contradiction with `constitution.md`.
 

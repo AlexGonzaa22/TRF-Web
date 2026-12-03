@@ -32,7 +32,7 @@ version: v1.0.0
 
 ## 3. Conventions
 
-4. **`frontend/velocity_table_pares.javascript` is never edited.** Browser-specific behaviour changes go into `velocity-shim.js`, `app.js` or `style.css`. Checkable: the file's hash is unchanged in every diff.
+4. **`frontend/velocity_table_pares.js` is never edited.** Browser-specific behaviour changes go into `velocity-shim.js`, `app.js` or `style.css`. Checkable: the file's hash is unchanged in every diff.
 5. **Script order in `frontend/index.html` is preserved:** shim → Velocity customization → app client. `app.js` relies on the globals those two scripts define.
 6. **Wire protocol stays compatible:** server emits `screen`; browser sends `text`, `key`, `raw`. Key names stay coordinated with `KEYMAP` in `backend/main.py`; changing one side requires changing the other in the same diff.
 7. **Terminal assumptions are not changed unilaterally:** 40-column × 25-row defaults and the VT/ANSI byte-stream assumption hold until checked against the actual host (AGENTS.md).
@@ -65,7 +65,7 @@ version: v1.0.0
 
 - [ ] `node --check` passes on every edited browser script.
 - [ ] `python -m py_compile backend/main.py` and `--help` pass.
-- [ ] `frontend/velocity_table_pares.javascript` is byte-identical to before (principle 4).
+- [ ] `frontend/velocity_table_pares.js` is byte-identical to before (principle 4).
 - [ ] Wire message types and `KEYMAP` stay in sync if either was touched (principle 6).
 - [ ] No credential value in the diff, logs or tests (principle 12).
 - [ ] Behavioural change validated against the live host, evidence in `verifications/` (principle 3) — or a `review-after` entry if not yet possible.

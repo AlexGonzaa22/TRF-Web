@@ -437,6 +437,9 @@
         };
     }
 
+    var renderFallbackShown = false;
+    var RENDER_FALLBACK_TEXT = "Error al pintar la pantalla: vista en bruto";
+
     function renderScreen(msg) {
         latestScreen = msg;
         console.debug("screen snapshot:", msg);
@@ -445,7 +448,18 @@
             return;
         }
         var screen = new WebScreen(msg.rows || [], msg.cursor || [0, 0]);
-        WLEvent.emit("ParseScreen", screen);
+        if (!WLEvent.emit("ParseScreen", screen)) {
+            // The Velocity script threw: never leave a blank or half-built screen.
+            renderRaw(msg);
+            setStatus(RENDER_FALLBACK_TEXT, false);
+            renderFallbackShown = true;
+            return;
+        }
+        if (renderFallbackShown) {
+            renderFallbackShown = false;
+            // Clear only our own notice; a reconnect or host error shown since stays.
+            if (statusEl.textContent === RENDER_FALLBACK_TEXT) setStatus("Conectado", true);
+        }
         var footerText = (msg.rows && msg.rows[11] || "").trim();
         var screenRoot = document.getElementById("screen");
         var footerAlreadyRendered = Array.prototype.some.call(
