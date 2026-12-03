@@ -53,7 +53,7 @@ Every task in this plan carries these verbatim — an isolated implementer sees 
   RF.* send path = the send gate for this page
       | RF API — surface unchanged
       v
-[ velocity_table_pares.javascript ] (EXTERNAL, FROZEN)
+[ velocity_table_pares.js ] (EXTERNAL, FROZEN)
   renders on ParseScreen via the shim; never sees the state machine
       | wire: text / key / raw
       |                                    |
@@ -69,7 +69,7 @@ Every task in this plan carries these verbatim — an isolated implementer sees 
 - **index.html** (internal) — page shell: initial status text in Spanish, script order unchanged.
 - **modern.js** (internal, in scope since 2026-12-02) — the `/modern` client: owns that page's socket, its send path (already dropped while the socket is closed), its menu copy and status handling. It does **not** load the shim, so the same state/gate contract is applied locally there.
 - **modern.css** (internal, in scope since 2026-12-02) — `/modern` field/layout styles; already consumes the shared `style.css` tokens; the sub-44px `clamp()` floors (`.modern-row`, `.modern-field`, `.modern-action`) are raised in T004.
-- **velocity_table_pares.javascript** (external, frozen) — consumer of the shim API; byte-identical.
+- **velocity_table_pares.js** (external, frozen) — consumer of the shim API; byte-identical.
 - **backend/main.py** (external, unchanged) — Telnet/WS server, shared by both pages.
 
 **Top architectural decision:** the connection state machine lives in `app.js` — the only component that owns the socket — and the shim enforces one **send gate** that every browser→host path funnels through. `app.js` toggles the state and the DOM (enable/disable); the gate is the behavioural backstop so "disabled" means *non-sending*, not merely styled (spec AC4: "truly non-sending, not merely styled disabled").
