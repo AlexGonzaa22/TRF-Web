@@ -4,3 +4,7 @@ backend/.venv/
 .venv/
 .env
 .idea/
+launcher/config.json
+launcher/trf.ico
+logs/
+tmp/ui-smoke/

@@ -1,41 +1,78 @@
+/*
+ * /modern page controller (v2): WebSocket/session lifecycle, top bar,
+ * quick-key bar, settings sheet, camera scanner, wake lock and keyboard.
+ * Rendering of each snapshot is WebTRFParser's job (web_trf_parser.js).
+ *
+ * Invariants (constitution 6/8/14/15, AGENTS.md):
+ *   - wire: sends only {type:"text"|"key"|"raw"}; key names match KEYMAP
+ *   - one retained Telnet session per tab: sid in sessionStorage rf_session_id
+ *   - the send gate is closed unless the socket is "connected"
+ *   - render only on host snapshots, never per keystroke
+ *   - proxy keyboard focus and requestFullscreen run inside the click handler
+ */
 (function () {
     "use strict";
 
-    var root = document.getElementById("screen");
-    var statusEl = document.getElementById("status");
+    var $ = function (id) { return document.getElementById(id); };
+    var root = $("screen");
+    var titleEl = $("title");
+    var connEl = $("conn");
+    var connText = connEl.querySelector(".m-conn-text");
+    var offlineEl = $("offline");
+    var keybar = $("keybar");
+    var sheet = $("settings");
+    var backdrop = $("sheet-backdrop");
+    var flashEl = $("flash");
+    var toastEl = $("toast");
+
     var socket = null;
     var reconnectDelay = 1000;
     var token = null;
     var sessionId = null;
     var latestSnapshot = null;
-    var proxyInput = document.createElement("input");
-    var proxyComposing = false;
-    var proxyKeydownSentText = false;
+    var screenKind = "";
     var rawMode = new URLSearchParams(location.search).has("raw");
-    var selectionListMode = false;
-    var theme = "dark";
 
-    try {
-        var savedTheme = localStorage.getItem("rf_visual_theme");
-        if (savedTheme === "dark" || savedTheme === "light") theme = savedTheme;
-    } catch (e) {}
-    document.documentElement.setAttribute("data-theme", theme);
+    // ------------------------------------------------------------ preferences
+    function load(key, fallback) {
+        try { var v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; }
+    }
+    function save(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) {}
+    }
 
-    // polish-2 F1: text scale — the single --rf-scale writer on this page.
-    var TEXT_SCALE_STEPS = [0.8, 1, 1.25, 1.5];
-    var textScaleIndex = 1;
-    try {
-        var savedScale = TEXT_SCALE_STEPS.indexOf(parseFloat(localStorage.getItem("rf_text_scale")));
-        if (savedScale >= 0) textScaleIndex = savedScale;
-    } catch (e) {}
+    var prefs = {
+        theme: load("rf_visual_theme", "dark") === "light" ? "light" : "dark",
+        wakeLock: load("rf_wakelock", "on") !== "off",
+        numeric: load("rf_numeric_kb", "on") !== "off",
+        scanField: load("rf_scan_field", "on") !== "off"
+    };
+
+    function applyTheme() {
+        document.documentElement.setAttribute("data-theme", prefs.theme);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = prefs.theme === "light" ? "#f4f5f2" : "#14171a";
+        sheet.querySelectorAll("[data-theme-value]").forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b.dataset.themeValue === prefs.theme));
+        });
+    }
+
+    // Text scale — the single --rf-scale writer on this page (shared key with "/").
+    var TEXT_SCALE_STEPS = [0.85, 1, 1.15, 1.3, 1.5];
+    var textScaleIndex = Math.max(0, TEXT_SCALE_STEPS.indexOf(parseFloat(load("rf_text_scale", "1"))));
+    if (TEXT_SCALE_STEPS.indexOf(parseFloat(load("rf_text_scale", "1"))) < 0) textScaleIndex = 1;
     function applyTextScale(index) {
         textScaleIndex = Math.max(0, Math.min(TEXT_SCALE_STEPS.length - 1, index));
         var scale = TEXT_SCALE_STEPS[textScaleIndex];
         document.documentElement.style.setProperty("--rf-scale", String(scale));
-        try { localStorage.setItem("rf_text_scale", String(scale)); } catch (e) {}
+        $("text-size").textContent = Math.round(scale * 100) + "%";
+        save("rf_text_scale", String(scale));
     }
-    document.documentElement.style.setProperty("--rf-scale", String(TEXT_SCALE_STEPS[textScaleIndex]));
 
+    // -------------------------------------------------- hidden keyboard proxy
+    var proxyInput = document.createElement("input");
+    var proxyComposing = false;
+    var proxyKeydownSentText = false;
     proxyInput.type = "text";
     proxyInput.id = "mobile-keyboard-proxy";
     proxyInput.setAttribute("autocapitalize", "off");
@@ -43,63 +80,50 @@
     proxyInput.setAttribute("autocorrect", "off");
     proxyInput.spellcheck = false;
     proxyInput.setAttribute("aria-hidden", "true");
-    proxyInput.style.position = "fixed";
-    proxyInput.style.left = "-10000px";
-    proxyInput.style.top = "0";
-    proxyInput.style.opacity = "0";
-    proxyInput.style.pointerEvents = "none";
+    proxyInput.className = "m-proxy";
     document.body.appendChild(proxyInput);
 
-    // T005 send gate: closed by default (fail-safe). Only the `connected` state
-    // opens it, so no frame reaches the host during connecting/reconnecting.
-    var gateActive = false;
+    // ------------------------------------------------------- send + conn state
+    var gateActive = false; // fail-safe: only "connected" opens it
+    var connState = "connecting";
 
     function send(msg) {
         if (gateActive && socket && socket.readyState === WebSocket.OPEN) {
             socket.send(JSON.stringify(msg));
             window.RFOperator.noteSend();
+            return true;
         }
+        return false;
     }
-
-    function setStatus(text, connected) {
-        statusEl.textContent = text;
-        statusEl.hidden = !!connected;
-        statusEl.className = connected ? "ok" : "err";
-    }
-
-    // T005 connection state machine (plan §3, AC3/AC4/AC7), applied locally to
-    // this client's socket (no shim, no new global). `connected` is the only
-    // sending state; setState is idempotent and adds no timers — the existing
-    // onclose backoff stays the sole retry chain.
-    var connState = "connecting";
 
     function toggleHostControls(enabled) {
-        var fields = root.querySelectorAll("input");
-        for (var i = 0; i < fields.length; i++) fields[i].readOnly = !enabled;
-        var buttons = root.querySelectorAll("button");
-        for (var j = 0; j < buttons.length; j++) buttons[j].disabled = !enabled;
-        if (!enabled && document.activeElement && document.activeElement.classList &&
-            document.activeElement.classList.contains("modern-field")) {
+        root.querySelectorAll("input").forEach(function (f) { f.readOnly = !enabled; });
+        root.querySelectorAll("button").forEach(function (b) { b.disabled = !enabled; });
+        keybar.querySelectorAll("button[data-key]").forEach(function (b) { b.disabled = !enabled; });
+        if (!enabled && document.activeElement && root.contains(document.activeElement)) {
             document.activeElement.blur();
         }
     }
 
-    function setState(next) {
-        if (next === connState) return; // idempotent
+    var CONN_TEXT = {
+        connecting: "Conectando…",
+        connected: "Conectado",
+        reconnecting: "Reconectando…",
+        error: "Sin terminal"
+    };
+
+    function setState(next, detail) {
+        connEl.dataset.state = next;
+        connText.textContent = detail || CONN_TEXT[next] || next;
+        if (next === connState) return; // idempotent for gate/controls
         connState = next;
-        var connected = (next === "connected");
-        if (connected) {
-            setStatus("Conectado", true);
-        } else if (next === "connecting") {
-            setStatus("Conectando…", false);
-        } else { // reconnecting | error — session may be lost; host re-entry
-            setStatus("Conexión perdida — reconectando…", false);
-        }
+        var connected = next === "connected";
         gateActive = connected;
+        offlineEl.hidden = connected || next === "connecting";
         toggleHostControls(connected);
-        setConnDot();
     }
 
+    // ------------------------------------------------------------- session id
     function getSessionId() {
         if (sessionId) return sessionId;
         try { sessionId = sessionStorage.getItem("rf_session_id"); } catch (e) {}
@@ -120,166 +144,190 @@
         var params = new URLSearchParams(location.search);
         token = params.get("token");
         if (token) {
-            try { localStorage.setItem("rf_token", token); } catch (e) {}
+            save("rf_token", token);
             history.replaceState(null, "", location.pathname + (rawMode ? "?raw" : ""));
         } else {
-            try { token = localStorage.getItem("rf_token"); } catch (e) {}
+            token = load("rf_token", null);
         }
         return token;
     }
 
-    function setTheme(value) {
-        theme = value;
-        document.documentElement.setAttribute("data-theme", theme);
-        try { localStorage.setItem("rf_visual_theme", theme); } catch (e) {}
-    }
-
-    var menuRoot = document.createElement("div");
-    menuRoot.id = "modern-menu";
-    menuRoot.style.position = "fixed";
-    menuRoot.style.top = "calc(12px + env(safe-area-inset-top, 0px))";
-    menuRoot.style.right = "calc(12px + env(safe-area-inset-right, 0px))";
-    menuRoot.style.zIndex = "10000";
-
-    var menuToggle = document.createElement("button");
-    menuToggle.type = "button";
-    menuToggle.textContent = "\u2630";
-    menuToggle.setAttribute("aria-label", "Abrir menú");
-    menuToggle.style.width = "44px";
-    menuToggle.style.height = "44px";
-    menuToggle.style.border = "0";
-    menuToggle.style.borderRadius = "8px";
-    menuToggle.style.background = "var(--surface)";
-    menuToggle.style.color = "var(--text)";
-    menuToggle.style.fontSize = "24px";
-
-    var menuPanel = document.createElement("div");
-    menuPanel.hidden = true;
-    menuPanel.style.position = "absolute";
-    menuPanel.style.top = "50px";
-    menuPanel.style.right = "0";
-    menuPanel.style.minWidth = "175px";
-    menuPanel.style.padding = "6px";
-    menuPanel.style.borderRadius = "8px";
-    menuPanel.style.background = "var(--surface)";
-    menuPanel.style.boxShadow = "var(--menu-shadow)";
-
-    function menuItem(label) {
-        var button = document.createElement("button");
-        button.type = "button";
-        button.className = "rf-menuitem";
-        button.textContent = label;
-        button.style.display = "block";
-        button.style.width = "100%";
-        button.style.marginBottom = "4px";
-        return button;
-    }
-
-    var legacyButton = menuItem("Renderizador Velocity");
-    var keyboardButton = menuItem("Teclado");
-    var rawButton = menuItem("Ver bruto");
-    var fullscreenButton = menuItem("Pantalla completa");
-    var themeButton = menuItem("Tema: " + (theme === "dark" ? "Oscuro" : "Claro"));
-    var textSmallerButton = menuItem("Texto −");
-    var textLargerButton = menuItem("Texto +");
-    var textNormalButton = menuItem("Texto normal");
-    var copyButton = menuItem("Copiar pantalla");
-    var alertButton = menuItem(alertLabel());
-    menuPanel.appendChild(legacyButton);
-    menuPanel.appendChild(keyboardButton);
-    menuPanel.appendChild(rawButton);
-    menuPanel.appendChild(fullscreenButton);
-    menuPanel.appendChild(themeButton);
-    menuPanel.appendChild(textSmallerButton);
-    menuPanel.appendChild(textLargerButton);
-    menuPanel.appendChild(textNormalButton);
-    menuPanel.appendChild(copyButton);
-    menuPanel.appendChild(alertButton);
-    menuRoot.appendChild(menuToggle);
-    menuRoot.appendChild(menuPanel);
-
-    // polish-2 F2: connection-status dot — display only. Reads connState, frame
-    // arrival and server "error" messages; never starts or alters a connection.
-    var connDot = document.createElement("span");
-    connDot.className = "rf-conn-dot";
-    connDot.setAttribute("aria-hidden", "true");
-    menuRoot.appendChild(connDot);
-    document.body.appendChild(menuRoot);
-    var hostError = false;
-
-    function setConnDot() {
-        connDot.classList.remove("is-reconnecting", "is-error");
-        if (connState !== "connected") connDot.classList.remove("is-live");
-        if (hostError || connState === "error") connDot.classList.add("is-error");
-        else if (connState === "reconnecting") connDot.classList.add("is-reconnecting");
-    }
-
-    function pulseConnDot() {
-        hostError = false;
-        setConnDot();
-        connDot.classList.remove("is-live");
-        void connDot.offsetWidth; // restart the CSS animation
-        connDot.classList.add("is-live");
-    }
-
-    // polish-2 F3: brief notice + the single clipboard path on this page.
-    var toastEl = document.createElement("div");
-    toastEl.className = "rf-toast";
-    toastEl.setAttribute("role", "status");
-    toastEl.hidden = true;
-    document.body.appendChild(toastEl);
+    // ----------------------------------------------------------- feedback UI
     var toastTimer = null;
-
     function showToast(text) {
         toastEl.textContent = text;
         toastEl.hidden = false;
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toastEl.hidden = true; }, 1600);
+        toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2200);
     }
 
-    function copyScreen() {
-        var rows = latestSnapshot && latestSnapshot.rows;
-        if (!rows || !rows.length) { showToast("Sin pantalla aún"); return; }
-        var text = rows.map(function (r) { return String(r).replace(/\s+$/, ""); }).join("\n");
-        function fallbackCopy() {
-            var ta = document.createElement("textarea");
-            ta.value = text;
-            ta.setAttribute("readonly", "");
-            ta.style.position = "fixed";
-            ta.style.left = "-10000px";
-            ta.style.top = "0";
-            document.body.appendChild(ta);
-            ta.select();
-            var ok = false;
-            try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-            document.body.removeChild(ta);
-            showToast(ok ? "Copiado ✓" : "Error al copiar");
+    function flash(kind) {
+        flashEl.className = "m-flash is-" + kind;
+        void flashEl.offsetWidth; // restart the animation
+        flashEl.classList.add("is-on");
+    }
+
+    // ----------------------------------------------------------------- render
+    function editableInputs() {
+        return root.querySelectorAll("input:not([readonly])");
+    }
+
+    function focusTarget(snapshot) {
+        var active = root.querySelector("input.is-active:not([readonly])");
+        if (active) return active;
+        var c = snapshot.cursor || [0, 0];
+        var field = root.querySelector('input[data-row="' + c[0] + '"][data-col]:not(.m-no-autofocus)');
+        if (field && !field.readOnly) return field;
+        return root.querySelector("input:not([readonly]):not(.m-no-autofocus)");
+    }
+
+    function render(snapshot) {
+        var draft = rawMode ? null : RFDraft.capture(root, latestSnapshot && latestSnapshot.rows);
+        latestSnapshot = snapshot;
+        var rows = snapshot.rows || [];
+        if (rawMode) {
+            root.replaceChildren();
+            root.dataset.kind = "raw";
+            var pre = document.createElement("pre");
+            pre.className = "rf-raw";
+            pre.textContent = rows.join("\n");
+            root.appendChild(pre);
+            screenKind = "raw";
+            updateKeybar();
+            return;
         }
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text).then(function () {
-                showToast("Copiado ✓");
-            }, fallbackCopy);
-        } else {
-            fallbackCopy();
+        screenKind = window.WebTRFParser.render(root, snapshot, {
+            send: send,
+            titleEl: titleEl,
+            numericKeyboard: prefs.numeric,
+            onScan: prefs.scanField && RFScanner.supported() ? openScanner : null
+        }) || "raw";
+        document.title = titleEl.textContent + " · Terminal RF";
+        updateKeybar();
+        if (!gateActive) toggleHostControls(false);
+        // A half-typed field on the same screen keeps its text and focus.
+        if (RFDraft.restore(root, rows, draft)) return;
+        var field = focusTarget(snapshot);
+        if (field && !sheetOpen()) {
+            field.focus({ preventScroll: false });
+            if (field.select) field.select();
         }
     }
 
-    menuToggle.addEventListener("click", function () { menuPanel.hidden = !menuPanel.hidden; });
-    legacyButton.addEventListener("click", function () {
-        location.href = "/" + location.search;
+    function isListMode() {
+        return screenKind === "list" || screenKind === "pointer";
+    }
+
+    function updateKeybar() {
+        keybar.classList.toggle("is-list", isListMode());
+    }
+
+    // ---------------------------------------------------------------- scanner
+    var scannerUi = { root: $("scanner"), video: $("scanner-video"), hint: $("scanner-hint") };
+
+    function deliverScan(code, target) {
+        flash("ok");
+        if (window.navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
+        if (target && root.contains(target) && !target.readOnly) {
+            target.value = code.slice(0, target.maxLength > 0 ? target.maxLength : code.length);
+            send({ type: "text", text: target.value, row: Number(target.dataset.row),
+                col: Number(target.dataset.col), submit: true });
+            return;
+        }
+        // No field on screen: behave like a keyboard-wedge scanner.
+        send({ type: "text", text: code, submit: true });
+    }
+
+    function openScanner(target) {
+        if (connState !== "connected") { showToast("Sin conexión con el terminal"); return; }
+        var field = target || root.querySelector("input.is-active") || editableInputs()[0] || null;
+        RFScanner.open(scannerUi, function (code) { deliverScan(code, field); }, showToast);
+    }
+
+    $("scanner-close").addEventListener("click", function () { RFScanner.close(); });
+    var scanTop = $("scan-top");
+    scanTop.innerHTML = window.WebTRFParser.ICON_SCAN;
+    scanTop.hidden = false;
+    scanTop.addEventListener("click", function () {
+        if (!RFScanner.supported()) { showToast(RFScanner.whyUnsupported()); return; }
+        openScanner(null);
     });
-    keyboardButton.addEventListener("click", function () {
-        menuPanel.hidden = true;
-        if (document.activeElement === proxyInput) proxyInput.blur();
-        else proxyInput.focus();
+
+    // -------------------------------------------------------------- wake lock
+    var wakeLock = null;
+    function requestWakeLock() {
+        if (!prefs.wakeLock || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+        if (wakeLock) return;
+        navigator.wakeLock.request("screen").then(function (lock) {
+            wakeLock = lock;
+            lock.addEventListener("release", function () { wakeLock = null; });
+        }).catch(function () { wakeLock = null; });
+    }
+    function releaseWakeLock() {
+        if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
+    }
+    document.addEventListener("visibilitychange", requestWakeLock);
+    // Browsers grant it more reliably after a gesture.
+    document.addEventListener("pointerdown", requestWakeLock, { once: true });
+
+    // ---------------------------------------------------------- settings sheet
+    function sheetOpen() { return !sheet.hidden; }
+    function openSheet() {
+        sheet.hidden = false;
+        backdrop.hidden = false;
+        $("settings-open").setAttribute("aria-expanded", "true");
+        $("settings-close").focus();
+    }
+    function closeSheet() {
+        sheet.hidden = true;
+        backdrop.hidden = true;
+        $("settings-open").setAttribute("aria-expanded", "false");
+    }
+    $("settings-open").addEventListener("click", function () { sheetOpen() ? closeSheet() : openSheet(); });
+    $("settings-close").addEventListener("click", closeSheet);
+    backdrop.addEventListener("click", closeSheet);
+
+    sheet.querySelectorAll("[data-key]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            closeSheet();
+            if (!send({ type: "key", name: b.dataset.key })) showToast("Sin conexión con el terminal");
+        });
     });
-    rawButton.addEventListener("click", function () {
-        rawMode = !rawMode;
-        menuPanel.hidden = true;
+    sheet.querySelectorAll("[data-theme-value]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            prefs.theme = b.dataset.themeValue;
+            save("rf_visual_theme", prefs.theme);
+            applyTheme();
+        });
+    });
+    $("text-smaller").addEventListener("click", function () { applyTextScale(textScaleIndex - 1); });
+    $("text-larger").addEventListener("click", function () { applyTextScale(textScaleIndex + 1); });
+
+    function bindToggle(id, getter, setter, note) {
+        var box = $(id);
+        box.checked = getter();
+        if (note) box.parentNode.querySelector("span").insertAdjacentHTML("beforeend", note);
+        box.addEventListener("change", function () { setter(box.checked); });
+    }
+    bindToggle("opt-alert", function () { return RFAlert.isEnabled(); }, function (v) { RFAlert.setEnabled(v); });
+    bindToggle("opt-wakelock", function () { return prefs.wakeLock; }, function (v) {
+        prefs.wakeLock = v;
+        save("rf_wakelock", v ? "on" : "off");
+        if (v) requestWakeLock(); else releaseWakeLock();
+    }, "wakeLock" in navigator ? "" : ' <small>(requiere HTTPS)</small>');
+    bindToggle("opt-numeric", function () { return prefs.numeric; }, function (v) {
+        prefs.numeric = v;
+        save("rf_numeric_kb", v ? "on" : "off");
         if (latestSnapshot) render(latestSnapshot);
     });
-    fullscreenButton.addEventListener("click", function () {
-        menuPanel.hidden = true;
+    bindToggle("opt-scanfield", function () { return prefs.scanField; }, function (v) {
+        prefs.scanField = v;
+        save("rf_scan_field", v ? "on" : "off");
+        if (latestSnapshot) render(latestSnapshot);
+    }, RFScanner.supported() ? "" : ' <small>(' + RFScanner.whyUnsupported() + ')</small>');
+
+    $("fullscreen").addEventListener("click", function () {
+        closeSheet();
         if (!document.fullscreenElement) {
             document.documentElement.requestFullscreen().catch(function (err) {
                 console.warn("Fullscreen failed:", err);
@@ -288,48 +336,74 @@
             document.exitFullscreen();
         }
     });
-    themeButton.addEventListener("click", function () {
-        setTheme(theme === "dark" ? "light" : "dark");
-        themeButton.textContent = "Tema: " + (theme === "dark" ? "Oscuro" : "Claro");
+    function rawLabel() { return rawMode ? "Ver pantalla normal" : "Ver texto del terminal"; }
+    $("raw-toggle").textContent = rawLabel();
+    $("raw-toggle").addEventListener("click", function () {
+        rawMode = !rawMode;
+        $("raw-toggle").textContent = rawLabel();
+        closeSheet();
+        if (latestSnapshot) render(latestSnapshot);
     });
-    textSmallerButton.addEventListener("click", function () { applyTextScale(textScaleIndex - 1); });
-    textLargerButton.addEventListener("click", function () { applyTextScale(textScaleIndex + 1); });
-    textNormalButton.addEventListener("click", function () { applyTextScale(1); });
-    function alertLabel() { return "Aviso de error: " + (RFAlert.isEnabled() ? "Sí" : "No"); }
-    alertButton.addEventListener("click", function () {
-        RFAlert.setEnabled(!RFAlert.isEnabled());
-        alertButton.textContent = alertLabel();
-    });
-    copyButton.addEventListener("click", function () {
-        menuPanel.hidden = true;
-        copyScreen();
+    $("legacy-link").addEventListener("click", function (event) {
+        event.preventDefault();
+        location.href = "/" + location.search;
     });
 
-    function render(snapshot) {
-        var draft = rawMode ? null : RFDraft.capture(root, latestSnapshot && latestSnapshot.rows);
-        latestSnapshot = snapshot;
-        var screenRows = snapshot.rows || [];
-        selectionListMode = /^L[23]#/.test(String(screenRows[0] || "").slice(0, 3).trim());
-        if (rawMode) {
-            root.replaceChildren();
-            var pre = document.createElement("pre");
-            pre.className = "rf-raw";
-            pre.textContent = (snapshot.rows || []).join("\n");
-            root.appendChild(pre);
-            return;
+    function copyScreen() {
+        var rows = latestSnapshot && latestSnapshot.rows;
+        if (!rows || !rows.length) { showToast("Sin pantalla aún"); return; }
+        var text = rows.map(function (r) { return String(r).replace(/\s+$/, ""); }).join("\n").replace(/\n+$/, "");
+        function fallbackCopy() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.className = "m-proxy";
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = false;
+            try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            showToast(ok ? "Pantalla copiada" : "No se pudo copiar");
         }
-        window.WebTRFParser.render(root, snapshot, { send: send });
-        // A half-typed field on the same screen keeps its text and focus.
-        if (RFDraft.restore(root, screenRows, draft)) return;
-        var focused = snapshot.cursor || [0, 0];
-        var field = root.querySelector('input[data-row="' + focused[0] + '"][data-col]');
-        if (!field || field.readOnly) field = root.querySelector("input:not([readonly])");
-        if (field) {
-            field.focus();
-            if (field.select) field.select();
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(function () { showToast("Pantalla copiada"); }, fallbackCopy);
+        } else {
+            fallbackCopy();
         }
     }
+    $("copy-screen").addEventListener("click", function () { closeSheet(); copyScreen(); });
 
+    // ---------------------------------------------------------- quick-key bar
+    keybar.querySelectorAll("button[data-key]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            // ENTER with a typed field submits that field, like pressing Enter in it.
+            var focused = document.activeElement;
+            if (b.dataset.key === "ENTER" && !isListMode()) {
+                var field = (focused && root.contains(focused) && focused.tagName === "INPUT")
+                    ? focused : root.querySelector("input.is-active");
+                if (field && !field.readOnly) {
+                    var form = field.closest("form");
+                    if (form) { form.requestSubmit(); return; }
+                    send({ type: "text", text: field.value, row: Number(field.dataset.row),
+                        col: Number(field.dataset.col), submit: true });
+                    return;
+                }
+            }
+            send({ type: "key", name: b.dataset.key });
+        });
+    });
+    // Keep the field focused when tapping the bar (so Aceptar sees it).
+    keybar.addEventListener("pointerdown", function (event) {
+        if (event.target.closest("button[data-key]")) event.preventDefault();
+    });
+    $("keyboard-toggle").addEventListener("click", function () {
+        // Must stay synchronous inside the click: mobile browsers only open the
+        // soft keyboard from a direct user gesture.
+        if (document.activeElement === proxyInput) proxyInput.blur();
+        else proxyInput.focus();
+    });
+
+    // -------------------------------------------------------------- websocket
     function connect() {
         var params = new URLSearchParams();
         params.set("sid", getSessionId());
@@ -345,17 +419,29 @@
         socket.onmessage = function (event) {
             var msg;
             try { msg = JSON.parse(event.data); } catch (e) { return; }
-            if (msg.type === "screen") { pulseConnDot(); RFAlert.onSnapshot(msg.rows); render(msg); }
-            else if (msg.type === "error") { hostError = true; setConnDot(); setStatus(msg.text, false); }
+            if (msg.type === "screen") {
+                if (connState === "connected") setState("connected");
+                if (RFAlert.onSnapshot(msg.rows)) flash("error");
+                render(msg);
+            } else if (msg.type === "error") {
+                setState("error", "Sin terminal");
+                showToast(msg.text || "Error del terminal");
+            }
         };
-        socket.onclose = function () {
-            setState("reconnecting");
+        socket.onclose = function (event) {
+            if (event && event.code === 4401) {
+                setState("error", "Acceso denegado");
+                showToast("Token de acceso no válido");
+                return; // retrying with the same token cannot succeed
+            }
+            if (connState !== "error") setState("reconnecting");
             window.setTimeout(connect, reconnectDelay);
             reconnectDelay = Math.min(reconnectDelay * 2, 10000);
         };
         socket.onerror = function () { socket.close(); };
     }
 
+    // --------------------------------------------------------------- keyboard
     proxyInput.addEventListener("compositionstart", function () { proxyComposing = true; });
     proxyInput.addEventListener("compositionend", function () {
         proxyComposing = false;
@@ -376,26 +462,29 @@
     document.addEventListener("keydown", function (event) {
         var target = event.target;
         var isProxy = target === proxyInput;
-        var isTextField = target && target.tagName === "INPUT" && !isProxy;
+        var inUi = target && target.closest && target.closest("#settings, .m-topbar, #scanner");
+        var isTextField = target && target.tagName === "INPUT" && !isProxy && !inUi;
+
+        if (event.key === "Escape" && RFScanner.isOpen()) { RFScanner.close(); event.preventDefault(); return; }
+        if (event.key === "Escape" && sheetOpen()) { closeSheet(); event.preventDefault(); return; }
         if (/^F[1-8]$/.test(event.key) || event.key === "Escape") {
             event.preventDefault();
             event.stopImmediatePropagation();
             send({ type: "key", name: event.key === "Escape" ? "ESC" : event.key });
             return;
         }
-        var inModernMenu = target && target.closest && target.closest("#modern-menu");
-        if (selectionListMode && !inModernMenu &&
+        if (inUi) return;
+        if (isListMode() && !isTextField &&
             (event.key === "ArrowUp" || event.key === "ArrowDown" || event.key === "Enter")) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            var listKey = event.key === "Enter" ? "ENTER" : event.key.replace("Arrow", "").toUpperCase();
-            send({ type: "key", name: listKey });
+            send({ type: "key", name: event.key === "Enter" ? "ENTER" : event.key.replace("Arrow", "").toUpperCase() });
             return;
         }
         if (isTextField && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            var fields = root.querySelectorAll("input:not([readonly])");
+            var fields = editableInputs();
             var index = Array.prototype.indexOf.call(fields, target);
             var next = event.key === "ArrowDown"
                 ? (index < 0 ? 0 : Math.min(index + 1, fields.length - 1))
@@ -405,6 +494,7 @@
         }
         if (isTextField && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
         if (!isTextField && /^Arrow(Up|Down|Left|Right)$/.test(event.key)) {
+            if (target && target.tagName === "BUTTON" && !isListMode()) return; // native focus moves
             event.preventDefault();
             event.stopImmediatePropagation();
             send({ type: "key", name: event.key.replace("Arrow", "").toUpperCase() });
@@ -414,7 +504,8 @@
             proxyKeydownSentText = false;
             if (proxyComposing || event.isComposing || event.keyCode === 229) return;
         }
-        if (isTextField || target === menuToggle || (target && target.closest && target.closest("#modern-menu"))) return;
+        if (isTextField) return;
+        if (target && target.tagName === "BUTTON" && (event.key === "Enter" || event.key === " ")) return;
         if (event.ctrlKey || event.altKey || event.metaKey) return;
         var msg = null;
         if (event.key === "Enter") msg = { type: "key", name: "ENTER" };
@@ -428,5 +519,21 @@
         }
     }, true);
 
+    // -------------------------------------------------------------- about box
+    function loadInfo() {
+        var t = getToken();
+        fetch("/api/info" + (t ? "?token=" + encodeURIComponent(t) : ""), { cache: "no-store" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (info) {
+                if (!info) return;
+                $("about").textContent = "Terminal RF v" + info.version + " · " + info.telnet +
+                    " · sesión " + getSessionId().slice(0, 8);
+            }).catch(function () {});
+    }
+
+    applyTheme();
+    applyTextScale(textScaleIndex);
+    setState("connecting");
+    loadInfo();
     connect();
 })();

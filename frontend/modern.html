@@ -1,17 +1,112 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Terminal RF · Moderno</title>
-    <link rel="stylesheet" href="style.css">
+    <meta name="theme-color" content="#14171a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Terminal RF</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="modern.css">
 </head>
 <body class="modern-page">
-    <div id="status" class="err">Conectando…</div>
-    <main id="screen" class="modern-screen" aria-live="polite"></main>
+    <header class="m-topbar">
+        <span id="conn" class="m-conn" data-state="connecting" role="status" aria-live="polite">
+            <span class="m-conn-dot" aria-hidden="true"></span><span class="m-conn-text">Conectando…</span>
+        </span>
+        <h1 id="title" class="m-title">Terminal RF</h1>
+        <button id="scan-top" class="m-icon-btn" type="button" aria-label="Escanear con la cámara" hidden></button>
+        <button id="settings-open" class="m-icon-btn" type="button" aria-label="Ajustes" aria-expanded="false" aria-controls="settings">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+    </header>
+
+    <main id="screen" class="m-screen" aria-live="polite"></main>
+
+    <div id="offline" class="m-offline" hidden>
+        <strong>Conexión perdida</strong>
+        <span>Reconectando con el terminal… No escribas hasta que vuelva.</span>
+    </div>
+
+    <nav id="keybar" class="m-keybar" aria-label="Teclas rápidas">
+        <button type="button" class="m-key is-back" data-key="ESC">Volver<small>ESC</small></button>
+        <button type="button" class="m-key" data-key="UP" data-list-only aria-label="Subir">▲</button>
+        <button type="button" class="m-key" data-key="DOWN" data-list-only aria-label="Bajar">▼</button>
+        <button type="button" class="m-key" id="keyboard-toggle">Teclado<small>abrir</small></button>
+        <button type="button" class="m-key is-primary" data-key="ENTER">Aceptar<small>ENTER</small></button>
+    </nav>
+
+    <aside id="settings" class="m-sheet" hidden aria-label="Ajustes">
+        <div class="m-sheet-head">
+            <h2>Ajustes</h2>
+            <button id="settings-close" class="m-icon-btn" type="button" aria-label="Cerrar ajustes">✕</button>
+        </div>
+
+        <section class="m-sheet-group">
+            <h3>Teclas del terminal</h3>
+            <div class="m-fkeys">
+                <button type="button" data-key="F1">F1</button><button type="button" data-key="F2">F2</button>
+                <button type="button" data-key="F3">F3</button><button type="button" data-key="F4">F4</button>
+                <button type="button" data-key="F5">F5</button><button type="button" data-key="F6">F6</button>
+                <button type="button" data-key="F7">F7</button><button type="button" data-key="F8">F8</button>
+                <button type="button" data-key="TAB">TAB</button><button type="button" data-key="BACKSPACE">BORRAR</button>
+                <button type="button" data-key="LEFT">◀</button><button type="button" data-key="RIGHT">▶</button>
+            </div>
+        </section>
+
+        <section class="m-sheet-group">
+            <h3>Pantalla</h3>
+            <div class="m-setting">
+                <span>Tema</span>
+                <div class="m-seg" role="group" aria-label="Tema">
+                    <button type="button" data-theme-value="dark">Oscuro</button>
+                    <button type="button" data-theme-value="light">Claro</button>
+                </div>
+            </div>
+            <div class="m-setting">
+                <span>Tamaño de texto</span>
+                <div class="m-seg" role="group" aria-label="Tamaño de texto">
+                    <button type="button" id="text-smaller" aria-label="Texto más pequeño">A−</button>
+                    <output id="text-size">100%</output>
+                    <button type="button" id="text-larger" aria-label="Texto más grande">A+</button>
+                </div>
+            </div>
+            <label class="m-setting"><span>Mantener pantalla encendida</span><input type="checkbox" id="opt-wakelock"></label>
+            <button type="button" class="m-row-btn" id="fullscreen">Pantalla completa</button>
+        </section>
+
+        <section class="m-sheet-group">
+            <h3>Operario</h3>
+            <label class="m-setting"><span>Pitido y vibración en errores</span><input type="checkbox" id="opt-alert"></label>
+            <label class="m-setting"><span>Teclado numérico en cantidades</span><input type="checkbox" id="opt-numeric"></label>
+            <label class="m-setting"><span>Botón de cámara en cada campo</span><input type="checkbox" id="opt-scanfield"></label>
+        </section>
+
+        <section class="m-sheet-group">
+            <h3>Herramientas</h3>
+            <button type="button" class="m-row-btn" id="copy-screen">Copiar pantalla</button>
+            <button type="button" class="m-row-btn" id="raw-toggle">Ver texto del terminal</button>
+            <a class="m-row-btn" id="legacy-link" href="/">Vista clásica (Velocity)</a>
+        </section>
+
+        <p class="m-about" id="about">Terminal RF</p>
+    </aside>
+    <div id="sheet-backdrop" class="m-backdrop" hidden></div>
+
+    <div id="scanner" class="m-scanner" hidden role="dialog" aria-modal="true" aria-label="Escáner de códigos">
+        <video id="scanner-video" playsinline muted></video>
+        <div class="m-scanner-frame" aria-hidden="true"></div>
+        <p id="scanner-hint" class="m-scanner-hint">Apunta al código de barras</p>
+        <button id="scanner-close" type="button" class="m-btn">Cancelar</button>
+    </div>
+
+    <div id="flash" class="m-flash" aria-hidden="true"></div>
+    <div id="toast" class="m-toast" role="status" hidden></div>
+
     <script src="web_trf_parser.js"></script>
     <script src="rf-operator.js"></script>
+    <script src="rf-scanner.js"></script>
     <script src="modern.js"></script>
 </body>
 </html>

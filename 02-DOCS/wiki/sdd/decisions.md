@@ -93,3 +93,14 @@ Every significant decision: date, options considered, the why. Newest first.
 - **Security floor: AGENTS.md rules.** Options: (a) no secrets in code/logs + TLS & `RF_ACCESS_TOKEN` outside trusted LAN; (b) token always required. Chosen: **a**. Why: (a) is what AGENTS.md/README already enforce; (b) adds friction for the trusted-LAN primary use case.
 - **Ratification: YES (2026-12-02).** The user ratified the draft; `status` is now `ratified` and v1.0.0 is in force.
 - **Sello:** `.rsc/sello-config.json` written with `risk.raise` patterns for the always-human paths (credentials, token/auth); sello currently disabled (`rsc sello status` → `enabled: false`), so enforcement activates when it is enabled.
+
+## 2026-12-04 — /modern v2 (FTD `modern-v2-warehouse-ui`)
+
+- **Lane: FTD**, no ASDD. Why: one surface (`/modern`) + additive backend endpoint; wire protocol, `KEYMAP`, Velocity files and `/` untouched.
+- **Layout: stacked label-over-field instead of the 40-column grid.** Options: keep grid (faithful, unreadable on phones); stacked (readable, loses exact column positions). Chosen: stacked; input columns/max length still come from the host row.
+- **Prefix-less screens get heuristics** (`pointer`, `prompt`, `terminal`). Why: the real host shows a shell login and a `->` branch menu before the RF app; v1 rendered them as a flat form. Prefix screens keep their v1 behaviour (MU tap sends the first char, lists never select locally).
+- **Camera scan with native `BarcodeDetector` only**, no ZXing. Why: no new dependency/CDN; warehouses may be offline. Limit: needs HTTPS or localhost and a Chromium browser.
+- **Supersedes** the frontend-quality-pass non-goal "no favicon/manifest/icons": icon + manifest added for home-screen install.
+- **Windows launcher in PowerShell/WinForms**, not Python (pystray) nor an .exe. Why: zero extra dependencies, ships with Windows 10/11. Password stored with DPAPI and passed by env var (constitution 12). Not part of the web stack (constitution 1 unaffected).
+- **Routes unchanged**: `/` stays Velocity, `/modern` is v2; the launcher opens `/modern`. Switching the default route is left to the user.
+- **Tests added** (`tests/`): simulated host + Playwright smoke + parser self-test. They complement, not replace, live-host validation (constitution 3).

@@ -6,6 +6,31 @@ A browser interface for a warehouse RF application running over Telnet. The Pyth
 Browser (velocity_table_pares.js + shim) <-- WebSocket --> Python bridge <-- Telnet --> RF host
 ```
 
+## Instalación en dos clics (Windows)
+
+1. Doble clic en **`Instalar.bat`**: prepara Python (`backend\.venv`), instala dependencias y crea el acceso directo **Terminal RF** en el escritorio.
+2. Doble clic en **Terminal RF** (o `TRF-Web.bat`): aparece un icono junto al reloj y se abre el navegador en `/modern`.
+
+La primera vez se abre **Configuración**: servidor y puerto Telnet (WSL local = `127.0.0.1:23`), usuario/contraseña opcionales para el inicio automático, puerto web, acceso desde móviles, clave de acceso y arranque con Windows. Botón **Probar conexión** para comprobar el Telnet.
+
+Icono: verde = en marcha · gris = detenido · rojo = error. Clic derecho: abrir terminal, **Dirección para móviles** (copia `http://<IP>:8000/modern`), iniciar/detener/reiniciar, configuración, ver registro (`logs/server.log`), salir.
+
+La configuración se guarda en `launcher/config.json` (ignorado por Git). La contraseña va cifrada con DPAPI de Windows y llega al servidor por variable de entorno, nunca por línea de comandos. Los `.bat` `launch_trf_web_server*.bat` siguen funcionando igual.
+
+## Interfaz de almacén (`/modern`, v2)
+
+- Barra superior: estado de conexión, título de la pantalla, escanear con cámara y Ajustes.
+- Formularios con la etiqueta encima de cada campo; `<dato>` como valor de solo lectura; «Clave: valor» como ficha. El campo donde está el cursor del host se resalta.
+- Menús `MU#` en mosaico con número; listas `L2#/L3#` y menús `->` (p. ej. «Selecciona el branch») táctiles: tocar = mover, tocar el marcado = Enter.
+- Login/contraseña sin prefijo: caja «Usuario»/«Contraseña» (oculta). Otras pantallas sin prefijo: texto del terminal + caja para escribir.
+- Barra inferior fija: Volver (ESC), ▲ ▼ en listas, Teclado, Aceptar (ENTER envía el campo enfocado).
+- Ajustes: F1–F8, TAB, BORRAR, flechas; tema claro (luz solar) / oscuro; tamaño de texto; mantener pantalla encendida; pitido y vibración en errores; teclado numérico en cantidades; botón de cámara por campo; copiar pantalla; texto del terminal; vista clásica.
+- Errores del host (`@`/`#` en la fila 11): banner rojo, destello de pantalla, vibración y pitido.
+- Escáner por cámara: `BarcodeDetector` nativo (Chrome Android). **Requiere HTTPS o `localhost`**; por `http://<IP-LAN>` el navegador bloquea la cámara. Los escáneres de gatillo (teclado) funcionan siempre.
+- `GET /api/info`: versión, destino Telnet y sesiones (sin credenciales; exige `token` si hay `RF_ACCESS_TOKEN`).
+
+Pruebas locales sin WSL: `python tests/fakehost.py 2323`, `python backend/main.py -H 127.0.0.1 -p 2323 --listen-port 8077`, `python tests/ui_smoke.py` y `node tests/parser_selftest.js`.
+
 ## Project layout
 
 ```text
@@ -18,7 +43,17 @@ frontend/
   modern.html         Native JavaScript renderer page served at /modern
   modern.js           Modern renderer WebSocket client and controls
   web_trf_parser.js   Native parser from Telnet screen rows to HTML controls
-  modern.css          Modern renderer layout and field styles
+  modern.css          Modern renderer layout and field styles (self-contained)
+  rf-operator.js      Draft keeping + error beep/vibration (both pages)
+  rf-scanner.js       Camera barcode scanner for /modern
+  manifest.json, icon.svg  Install-to-home-screen metadata
+launcher/
+  trf-tray.ps1        Tray launcher + settings window (PowerShell/WinForms)
+tests/
+  fakehost.py         Simulated Telnet host for local tests
+  ui_smoke.py         Playwright walk-through of /modern
+  parser_selftest.js  Pure checks of the screen classifier/parser
+Instalar.bat, TRF-Web.bat          Two-click install and tray launcher
   style.css           Shared frontend layout and Dark/Light theme colors
   velocity-shim.js    Browser implementation of the Velocity screen API
   velocity_table_pares.js  Existing Velocity customization; do not edit

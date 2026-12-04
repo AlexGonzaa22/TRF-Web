@@ -1,0 +1,13 @@
+{
+  "name": "Terminal RF",
+  "short_name": "Terminal RF",
+  "start_url": "/modern",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14171a",
+  "theme_color": "#14171a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

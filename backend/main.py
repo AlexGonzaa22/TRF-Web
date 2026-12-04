@@ -20,7 +20,7 @@ from pathlib import Path
 import pyte
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 # ---------------------------------------------------------------------------
@@ -47,6 +47,7 @@ RECONNECT_GRACE = int(os.environ.get("RF_RECONNECT_GRACE", "60"))
 ARROW_MODE = os.environ.get("RF_ARROW_MODE", "auto").lower()
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+APP_VERSION = "2.0.0"
 
 # Escape sequences sent to the host for on-screen keys. Adjust to your host's
 # terminal type (this table is the common VT100/xterm mapping).
@@ -374,6 +375,25 @@ app = FastAPI(title="RF Web Bridge", lifespan=lifespan)
 @app.get("/modern")
 async def modern_page():
     return FileResponse(FRONTEND_DIR / "modern.html")
+
+
+@app.get("/api/info")
+async def api_info(token: str = ""):
+    """Non-secret runtime facts for the /modern about box and the tray launcher.
+
+    Never returns credentials; only whether auto-login is configured.
+    """
+    if ACCESS_TOKEN and token != ACCESS_TOKEN:
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    return {
+        "version": APP_VERSION,
+        "telnet": f"{TELNET_HOST}:{TELNET_PORT}",
+        "cols": SCREEN_COLS,
+        "rows": SCREEN_ROWS,
+        "auto_login": bool(TELNET_USER or TELNET_PASS),
+        "reconnect_grace": RECONNECT_GRACE,
+        "sessions": len(SESSIONS),
+    }
 
 
 @app.websocket("/ws")
