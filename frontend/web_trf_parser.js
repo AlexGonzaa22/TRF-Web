@@ -74,6 +74,7 @@
         var field = el("input", "modern-field" + (token.type === "data" ? " is-readonly" : ""));
         field.type = "text";
         field.value = token.value.replace(/\s+$/, "");
+        field.dataset.hostValue = field.value; // RFDraft: what the host sent
         field.maxLength = token.width;
         field.readOnly = token.type === "data";
         field.autocomplete = "off";

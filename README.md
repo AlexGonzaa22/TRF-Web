@@ -94,6 +94,9 @@ The hamburger menu provides:
 - **Keyboard**: focus or dismiss the hidden mobile keyboard input proxy.
 - **Toggle Raw**: switch between rendered UI and the raw terminal grid. Adding `?raw` starts in raw mode.
 - **Fullscreen**: toggle browser fullscreen where supported.
+- **Aviso de error (Sí/No)**: when a new host message (`@`/`#` on the footer row) appears, the phone vibrates and plays a short beep, like an RF terminal. The same message redrawn does not repeat unless you sent input in between. Saved in `localStorage` (`rf_alert`); on by default. Audio starts after your first tap or key press.
+
+If the host redraws the screen while you are typing in a field, the half-typed text, cursor and focus are kept as long as the screen and the field's host value are unchanged. Any key sent to the host (Enter, ESC, F-keys) discards it: the host's next screen wins.
 
 The connection status banner is hidden while connected and appears during connection failures or reconnect attempts. `mostrarValorDebug` remains defined by the protected Velocity script; the web app also logs its supplied text to the browser console.
 

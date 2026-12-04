@@ -143,6 +143,7 @@
     var textLargerButton = createMenuItem("Texto +");
     var textNormalButton = createMenuItem("Texto normal");
     var copyButton = createMenuItem("Copiar pantalla");
+    var alertButton = createMenuItem(alertLabel());
     menuPanel.appendChild(visualStyleButton);
     menuPanel.appendChild(visualStyleSubmenu);
     menuPanel.appendChild(modernButton);
@@ -153,6 +154,7 @@
     menuPanel.appendChild(textLargerButton);
     menuPanel.appendChild(textNormalButton);
     menuPanel.appendChild(copyButton);
+    menuPanel.appendChild(alertButton);
     menuRoot.appendChild(menuToggle);
     menuRoot.appendChild(menuPanel);
 
@@ -283,6 +285,11 @@
     textSmallerButton.addEventListener("click", function () { applyTextScale(textScaleIndex - 1); });
     textLargerButton.addEventListener("click", function () { applyTextScale(textScaleIndex + 1); });
     textNormalButton.addEventListener("click", function () { applyTextScale(1); });
+    function alertLabel() { return "Aviso de error: " + (RFAlert.isEnabled() ? "Sí" : "No"); }
+    alertButton.addEventListener("click", function () {
+        RFAlert.setEnabled(!RFAlert.isEnabled());
+        alertButton.textContent = alertLabel();
+    });
     copyButton.addEventListener("click", function () {
         menuPanel.hidden = true;
         visualStyleSubmenu.hidden = true;
@@ -423,7 +430,7 @@
         socket.onmessage = function (ev) {
             var msg;
             try { msg = JSON.parse(ev.data); } catch (e) { return; }
-            if (msg.type === "screen") { pulseConnDot(); renderScreen(msg); }
+            if (msg.type === "screen") { pulseConnDot(); RFAlert.onSnapshot(msg.rows); renderScreen(msg); }
             else if (msg.type === "error") { hostError = true; setConnDot(); setStatus(msg.text, false); }
         };
         socket.onclose = function (ev) {
@@ -438,6 +445,7 @@
     }
 
     var renderFallbackShown = false;
+    var latestRows = null; // rows of the last rendered snapshot (RFDraft screen identity)
     var RENDER_FALLBACK_TEXT = "Error al pintar la pantalla: vista en bruto";
 
     function renderScreen(msg) {
@@ -447,6 +455,8 @@
             renderRaw(msg);
             return;
         }
+        var draft = RFDraft.capture(document.getElementById("screen"), latestRows);
+        latestRows = msg.rows || [];
         var screen = new WebScreen(msg.rows || [], msg.cursor || [0, 0]);
         if (!WLEvent.emit("ParseScreen", screen)) {
             // The Velocity script threw: never leave a blank or half-built screen.
@@ -483,6 +493,8 @@
             adaptSelectionList(screenRoot, Number(cur[0]));
             return;
         }
+        // A half-typed field on the same screen keeps its text and focus.
+        if (RFDraft.restore(screenRoot, latestRows, draft)) return;
         if (!RF.focusAt(cur[0], cur[1])) {
             RF.applyPendingFocus();
         }

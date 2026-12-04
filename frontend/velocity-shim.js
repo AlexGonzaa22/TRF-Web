@@ -165,7 +165,8 @@
         createField(row, col, len) {
             var field = new Field(row, col, len);
             var text = this.getTextAt(row, col, len).replace(/\s+$/, "");
-            if (text) field.el.value = text;
+            field.el.value = text;
+            field.el.dataset.hostValue = text; // RFDraft: what the host sent
             return field;
         }
         createButton(row, col, caption, action) { return new Button(row, col, caption, action); }
@@ -185,6 +186,7 @@
             // silently — nothing on the wire, nothing queued (plan §3, AC4).
             if (gateActive && global.rfSocket && global.rfSocket.readyState === 1) {
                 global.rfSocket.send(JSON.stringify(msg));
+                if (global.RFOperator) global.RFOperator.noteSend();
             }
         },
         sendGate: function (active) {

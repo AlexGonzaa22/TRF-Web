@@ -55,7 +55,10 @@
     var gateActive = false;
 
     function send(msg) {
-        if (gateActive && socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg));
+        if (gateActive && socket && socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify(msg));
+            window.RFOperator.noteSend();
+        }
     }
 
     function setStatus(text, connected) {
@@ -181,6 +184,7 @@
     var textLargerButton = menuItem("Texto +");
     var textNormalButton = menuItem("Texto normal");
     var copyButton = menuItem("Copiar pantalla");
+    var alertButton = menuItem(alertLabel());
     menuPanel.appendChild(legacyButton);
     menuPanel.appendChild(keyboardButton);
     menuPanel.appendChild(rawButton);
@@ -190,6 +194,7 @@
     menuPanel.appendChild(textLargerButton);
     menuPanel.appendChild(textNormalButton);
     menuPanel.appendChild(copyButton);
+    menuPanel.appendChild(alertButton);
     menuRoot.appendChild(menuToggle);
     menuRoot.appendChild(menuPanel);
 
@@ -290,12 +295,18 @@
     textSmallerButton.addEventListener("click", function () { applyTextScale(textScaleIndex - 1); });
     textLargerButton.addEventListener("click", function () { applyTextScale(textScaleIndex + 1); });
     textNormalButton.addEventListener("click", function () { applyTextScale(1); });
+    function alertLabel() { return "Aviso de error: " + (RFAlert.isEnabled() ? "Sí" : "No"); }
+    alertButton.addEventListener("click", function () {
+        RFAlert.setEnabled(!RFAlert.isEnabled());
+        alertButton.textContent = alertLabel();
+    });
     copyButton.addEventListener("click", function () {
         menuPanel.hidden = true;
         copyScreen();
     });
 
     function render(snapshot) {
+        var draft = rawMode ? null : RFDraft.capture(root, latestSnapshot && latestSnapshot.rows);
         latestSnapshot = snapshot;
         var screenRows = snapshot.rows || [];
         selectionListMode = /^L[23]#/.test(String(screenRows[0] || "").slice(0, 3).trim());
@@ -308,6 +319,8 @@
             return;
         }
         window.WebTRFParser.render(root, snapshot, { send: send });
+        // A half-typed field on the same screen keeps its text and focus.
+        if (RFDraft.restore(root, screenRows, draft)) return;
         var focused = snapshot.cursor || [0, 0];
         var field = root.querySelector('input[data-row="' + focused[0] + '"][data-col]');
         if (!field || field.readOnly) field = root.querySelector("input:not([readonly])");
@@ -332,7 +345,7 @@
         socket.onmessage = function (event) {
             var msg;
             try { msg = JSON.parse(event.data); } catch (e) { return; }
-            if (msg.type === "screen") { pulseConnDot(); render(msg); }
+            if (msg.type === "screen") { pulseConnDot(); RFAlert.onSnapshot(msg.rows); render(msg); }
             else if (msg.type === "error") { hostError = true; setConnDot(); setStatus(msg.text, false); }
         };
         socket.onclose = function () {
