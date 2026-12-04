@@ -9,7 +9,7 @@
 ### Frozen file (AC8)
 
 ```text
-40af798d367fac61a681e20fa02cf0d306fd84f9504b6da18bd8a3f5816a8879  frontend/velocity_table_pares.javascript
+40af798d367fac61a681e20fa02cf0d306fd84f9504b6da18bd8a3f5816a8879  frontend/velocity_table_pares.js
 ```
 
 Re-check command: `sha256sum frontend/velocity_table_pares.javascript` — must equal
