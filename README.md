@@ -1,156 +1,349 @@
-# RF Web Bridge
+<div align="center">
 
-A browser interface for a warehouse RF application running over Telnet. The Python bridge maintains a Telnet connection, parses the terminal stream with `pyte`, and serves two frontends over HTTP/WebSocket: the legacy page reuses the existing Ivanti Velocity customization through `velocity-shim.js`, while `/modern` parses terminal rows into native JavaScript controls. The existing `velocity_table_pares.js` remains unchanged.
+# 📡 RF Web Bridge
+
+**Convierte una aplicación RF basada en Telnet en una interfaz web moderna para navegador y móvil.**
+
+[![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/Web-HTTP%20%2B%20WebSocket-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Windows](https://img.shields.io/badge/Windows-Instalaci%C3%B3n%20en%202%20clics-0078D6?logo=windows&logoColor=white)](#instalaci%C3%B3n-en-dos-clics-windows)
+[![License](https://img.shields.io/badge/Estado-Listo%20para%20uso-2EA44F)](#)
+
+</div>
+
+---
+
+## 🚀 ¿Qué hace?
+
+**RF Web Bridge** mantiene una conexión Telnet con el host del almacén, interpreta la pantalla del terminal mediante `pyte` y la expone en el navegador a través de HTTP y WebSocket.
+
+Incluye dos interfaces:
+
+| Interfaz | Ruta | Descripción |
+|---|---|---|
+| **Legacy** | `/` | Reutiliza la personalización existente de Ivanti Velocity mediante `velocity-shim.js`. |
+| **Modern** | `/modern` | Convierte las filas del terminal en controles HTML nativos, optimizados para táctil y móvil. |
+
+La personalización existente `velocity_table_pares.js` permanece **sin cambios**.
 
 ```text
-Browser (velocity_table_pares.js + shim) <-- WebSocket --> Python bridge <-- Telnet --> RF host
+┌──────────────────────────────┐
+│ Navegador / móvil            │
+│ velocity_table_pares.js      │
+│ + velocity-shim.js           │
+└──────────────┬───────────────┘
+               │ WebSocket
+┌──────────────▼───────────────┐
+│ RF Web Bridge                │
+│ Python + pyte                │
+└──────────────┬───────────────┘
+               │ Telnet
+┌──────────────▼───────────────┐
+│ Host RF del almacén          │
+└──────────────────────────────┘
 ```
 
-## Instalación en dos clics (Windows)
+---
 
-1. Doble clic en **`Instalar.bat`**: prepara Python (`backend\.venv`), instala dependencias y crea el acceso directo **Terminal RF** en el escritorio.
-2. Doble clic en **Terminal RF** (o `TRF-Web.bat`): aparece un icono junto al reloj y se abre el navegador en `/modern`.
+## ⚡ Instalación en dos clics — Windows
 
-La primera vez se abre **Configuración**: servidor y puerto Telnet (WSL local = `127.0.0.1:23`), usuario/contraseña opcionales para el inicio automático, puerto web, acceso desde móviles, clave de acceso y arranque con Windows. Botón **Probar conexión** para comprobar el Telnet.
+### 1. Instalar
 
-Icono: verde = en marcha · gris = detenido · rojo = error. Clic derecho: abrir terminal, **Dirección para móviles** (copia `http://<IP>:8000/modern`), iniciar/detener/reiniciar, configuración, ver registro (`logs/server.log`), salir.
+Haz doble clic en **`Instalar.bat`**.
 
-La configuración se guarda en `launcher/config.json` (ignorado por Git). La contraseña va cifrada con DPAPI de Windows y llega al servidor por variable de entorno, nunca por línea de comandos. Los `.bat` `launch_trf_web_server*.bat` siguen funcionando igual.
+El instalador:
 
-## Interfaz de almacén (`/modern`, v2)
+- Crea el entorno virtual en `backend\.venv`
+- Instala las dependencias de Python
+- Crea el acceso directo **Terminal RF** en el escritorio
 
-- Barra superior: estado de conexión, título de la pantalla, escanear con cámara y Ajustes.
-- Formularios con la etiqueta encima de cada campo; `<dato>` como valor de solo lectura; «Clave: valor» como ficha. El campo donde está el cursor del host se resalta.
-- Menús `MU#` en mosaico con número; listas `L2#/L3#` y menús `->` (p. ej. «Selecciona el branch») táctiles: tocar = mover, tocar el marcado = Enter.
-- Login/contraseña sin prefijo: caja «Usuario»/«Contraseña» (oculta). Otras pantallas sin prefijo: texto del terminal + caja para escribir.
-- Barra inferior fija: Volver (ESC), ▲ ▼ en listas, Teclado, Aceptar (ENTER envía el campo enfocado).
-- Ajustes: F1–F8, TAB, BORRAR, flechas; tema claro (luz solar) / oscuro; tamaño de texto; mantener pantalla encendida; pitido y vibración en errores; teclado numérico en cantidades; botón de cámara por campo; copiar pantalla; texto del terminal; vista clásica.
-- Errores del host (`@`/`#` en la fila 11): banner rojo, destello de pantalla, vibración y pitido.
-- Escáner por cámara: `BarcodeDetector` nativo (Chrome Android). **Requiere HTTPS o `localhost`**; por `http://<IP-LAN>` el navegador bloquea la cámara. Los escáneres de gatillo (teclado) funcionan siempre.
-- `GET /api/info`: versión, destino Telnet y sesiones (sin credenciales; exige `token` si hay `RF_ACCESS_TOKEN`).
+### 2. Ejecutar
 
-Pruebas locales sin WSL: `python tests/fakehost.py 2323`, `python backend/main.py -H 127.0.0.1 -p 2323 --listen-port 8077`, `python tests/ui_smoke.py` y `node tests/parser_selftest.js`.
+Haz doble clic en **`Terminal RF`** o en **`TRF-Web.bat`**.
 
-## Project layout
+Se mostrará un icono junto al reloj y se abrirá el navegador en `/modern`.
+
+### Primera configuración
+
+La primera vez se abre la ventana de **Configuración**, donde puedes definir:
+
+- Servidor y puerto Telnet. Para WSL local: `127.0.0.1:23`
+- Usuario y contraseña opcionales para inicio automático
+- Puerto web
+- Acceso desde móviles
+- Clave de acceso
+- Arranque automático con Windows
+- Comprobación de conexión mediante **Probar conexión**
+
+### Estado del icono
+
+| Color | Estado |
+|---|---|
+| 🟢 Verde | En marcha |
+| ⚪ Gris | Detenido |
+| 🔴 Rojo | Error |
+
+Con clic derecho sobre el icono puedes abrir la terminal, copiar la **dirección para móviles**, iniciar, detener o reiniciar el servicio, abrir la configuración, consultar el registro en `logs/server.log` o salir.
+
+### Seguridad y configuración
+
+- La configuración se guarda en `launcher/config.json`, ignorado por Git.
+- La contraseña se cifra con **DPAPI de Windows**.
+- La contraseña se envía al servidor mediante variable de entorno, nunca por línea de comandos.
+- Los scripts `launch_trf_web_server*.bat` siguen funcionando igual.
+
+---
+
+## 📱 Interfaz de almacén — `/modern` v2
+
+La interfaz moderna está diseñada para operar de forma rápida desde un móvil o tablet.
+
+### Controles principales
+
+- **Barra superior:** estado de conexión, título de pantalla, escaneo con cámara y Ajustes.
+- **Formularios:** etiqueta encima de cada campo; `<dato>` se muestra como valor de solo lectura; `Clave: valor` se representa como ficha.
+- **Campo activo:** se resalta el campo donde está situado el cursor del host.
+- **Menús `MU#`:** se muestran como mosaico con número.
+- **Listas `L2#` / `L3#` y menús `->`:** controles táctiles. Tocar mueve la selección; tocar el elemento marcado equivale a pulsar Enter.
+- **Login:** campos de usuario y contraseña sin prefijo; la contraseña se oculta.
+- **Barra inferior fija:** Volver (`ESC`), flechas ▲ ▼ en listas, teclado y Aceptar (`ENTER` envía el campo enfocado).
+
+### Ajustes disponibles
+
+- Teclas `F1` a `F8`, `TAB`, `BORRAR` y flechas
+- Tema claro **Luz solar** u oscuro
+- Tamaño de texto
+- Mantener la pantalla encendida
+- Pitido y vibración en errores
+- Teclado numérico en campos de cantidad
+- Botón de cámara por campo
+- Copiar pantalla
+- Ver texto del terminal
+- Cambiar a la vista clásica
+
+### Errores del host
+
+Si el host devuelve un error —por ejemplo, `@` o `#` en la fila 11— la interfaz muestra:
+
+- Banner rojo
+- Destello de pantalla
+- Vibración
+- Pitido
+
+### Escáner por cámara
+
+El escaneo por cámara utiliza `BarcodeDetector` nativo en Chrome Android.
+
+> ⚠️ **Requiere HTTPS o `localhost`.**  
+> Si accedes mediante `http://<IP-LAN>`, el navegador bloquea la cámara.  
+> Los escáneres de gatillo por teclado funcionan siempre.
+
+### API de información
+
+```http
+GET /api/info
+```
+
+Devuelve la versión, destino Telnet y sesiones activas, sin credenciales. Si está configurado `RF_ACCESS_TOKEN`, la petición requiere el parámetro `token`.
+
+---
+
+## 🧪 Pruebas locales sin WSL
+
+```powershell
+python tests/fakehost.py 2323
+python backend/main.py -H 127.0.0.1 -p 2323 --listen-port 8077
+python tests/ui_smoke.py
+node tests/parser_selftest.js
+```
+
+---
+
+## 🗂️ Estructura del proyecto
 
 ```text
 backend/
-  main.py             Telnet/WebSocket bridge and static frontend server
-  requirements.txt    Python dependencies
+├── main.py                 Puente Telnet/WebSocket y servidor estático
+└── requirements.txt        Dependencias de Python
+
 frontend/
-  index.html
-  app.js              WebSocket client, keyboard handling, menu, and themes for legacy renderer
-  modern.html         Native JavaScript renderer page served at /modern
-  modern.js           Modern renderer WebSocket client and controls
-  web_trf_parser.js   Native parser from Telnet screen rows to HTML controls
-  modern.css          Modern renderer layout and field styles (self-contained)
-  rf-operator.js      Draft keeping + error beep/vibration (both pages)
-  rf-scanner.js       Camera barcode scanner for /modern
-  manifest.json, icon.svg  Install-to-home-screen metadata
+├── index.html              Interfaz legacy
+├── app.js                  Cliente WebSocket, teclado, menús y temas legacy
+├── modern.html             Página del renderizador moderno, servida en /modern
+├── modern.js               Cliente WebSocket y controles del renderizador moderno
+├── web_trf_parser.js       Parser de filas Telnet a controles HTML
+├── modern.css              Estilos del renderizador moderno
+├── rf-operator.js          Borrador, pitido y vibración en errores
+├── rf-scanner.js           Escáner de códigos por cámara para /modern
+├── manifest.json           Metadatos para instalar como app
+├── icon.svg                Icono de la aplicación
+├── style.css               Estilos compartidos y temas claro/oscuro
+├── velocity-shim.js        Implementación web de la API de Velocity
+└── velocity_table_pares.js Personalización Velocity existente. No editar
+
 launcher/
-  trf-tray.ps1        Tray launcher + settings window (PowerShell/WinForms)
+└── trf-tray.ps1            Lanzador de bandeja y ventana de configuración
+
 tests/
-  fakehost.py         Simulated Telnet host for local tests
-  ui_smoke.py         Playwright walk-through of /modern
-  parser_selftest.js  Pure checks of the screen classifier/parser
-Instalar.bat, TRF-Web.bat          Two-click install and tray launcher
-  style.css           Shared frontend layout and Dark/Light theme colors
-  velocity-shim.js    Browser implementation of the Velocity screen API
-  velocity_table_pares.js  Existing Velocity customization; do not edit
-launch_trf_web_server.bat          Local Windows launcher using backend\.venv (ignored by Git)
+├── fakehost.py             Host Telnet simulado para pruebas locales
+├── ui_smoke.py             Recorrido Playwright de /modern
+└── parser_selftest.js      Comprobaciones del clasificador y parser de pantalla
+
+Instalar.bat                Instalación en dos clics
+TRF-Web.bat                 Lanzador de bandeja
+launch_trf_web_server.bat   Lanzador local de Windows usando backend\.venv
 ```
 
-## Setup
+---
 
-From the project root on Windows:
+## ⚙️ Configuración manual
+
+Desde la raíz del proyecto en **Windows**:
 
 ```powershell
 py -3 -m venv backend\.venv
 backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 ```
 
-On macOS/Linux, create and activate a virtual environment in `backend/.venv`, then install `backend/requirements.txt` with `pip`.
+En **macOS o Linux**, crea y activa un entorno virtual en `backend/.venv` e instala las dependencias:
 
-## Run against the warehouse host
-
-The default web server listens on all network interfaces at port `8000`, and the default Telnet port is `23`.
-
-Use the root launchers on Windows:
-
-- `launch_trf_web_server.bat` connects using configured/default Telnet host settings.
-
-Or launch explicitly:
-
-```powershell
-backend\.venv\Scripts\python.exe backend\main.py --host <warehouse-host> --telnet-user <username> --telnet-pass <password>
+```bash
+python3 -m venv backend/.venv
+source backend/.venv/bin/activate
+pip install -r backend/requirements.txt
 ```
 
-Open `http://<computer-LAN-IP>:8000` from another device on the same network. Allow inbound TCP port `8000` through the computer firewall if needed. `localhost` may resolve to IPv6 `::1`; if the server is bound only to IPv4, use `127.0.0.1` locally or the computer's LAN IPv4 address remotely.
+---
 
-## Configuration
+## 🏭 Conectar con el host del almacén
 
-Options can be supplied as command-line arguments or environment variables where listed.
+El servidor web escucha por defecto en todas las interfaces de red, puerto `8000`. El puerto Telnet por defecto es `23`.
 
-| Setting | Default | Purpose |
-| --- | --- | --- |
-| `-H`, `--host` / `RF_TELNET_HOST` | `127.0.0.1` | Warehouse Telnet host |
-| `-p`, `--port` / `RF_TELNET_PORT` | `23` | Warehouse Telnet port |
-| `--listen-host` / `RF_LISTEN_HOST` | `0.0.0.0` | Web bind address; `0.0.0.0` allows LAN connections |
-| `--listen-port` / `RF_LISTEN_PORT` | `8000` | HTTP/WebSocket port |
-| `--telnet-user` / `RF_TELNET_USER` | empty | Username sent when a conventional login/user prompt appears |
-| `--telnet-pass` / `RF_TELNET_PASS` | empty | Password sent when a conventional password prompt appears |
-| `--reconnect-grace` / `RF_RECONNECT_GRACE` | `60` seconds | How long a disconnected browser session retains its Telnet connection |
-| `--encoding` / `RF_ENCODING` | `latin-1` | Telnet text encoding; `cp437` may suit some IBM hosts |
-| `--term` / `RF_TERM` | `vt100` | Terminal type reported during Telnet negotiation |
-| `--cols` / `RF_SCREEN_COLS` | `40` | Terminal grid width |
-| `--rows` / `RF_SCREEN_ROWS` | `25` | Terminal grid height |
-| `--settle-ms` / `RF_SETTLE_MS` | `150` | Idle time before a screen snapshot is sent |
-| `--token` / `RF_ACCESS_TOKEN` | empty | Optional WebSocket access token |
-| `--debug` / `RF_DEBUG` | off | Log detailed snapshots and host traffic |
-| `--debug-io` / `RF_DEBUG_IO` | off | Log host/Telnet data and session lifecycle without full snapshots |
+### Opción recomendada en Windows
 
-Environment-variable example in PowerShell:
+```powershell
+launch_trf_web_server.bat
+```
+
+Este lanzador utiliza la configuración guardada o los valores por defecto de Telnet.
+
+### Lanzamiento explícito
+
+```powershell
+backend\.venv\Scripts\python.exe backend\main.py `
+  --host <warehouse-host> `
+  --telnet-user <username> `
+  --telnet-pass <password>
+```
+
+Abre desde otro dispositivo de la misma red:
+
+```text
+http://<IP-LAN-del-ordenador>:8000
+```
+
+Si es necesario, permite el puerto TCP `8000` entrante en el firewall de Windows.
+
+> 💡 Si `localhost` resuelve a IPv6 `::1` y el servidor está vinculado solo a IPv4, usa `127.0.0.1` en local o la dirección IPv4 de la red local para acceder desde otro dispositivo.
+
+---
+
+## 🔧 Variables y parámetros
+
+| Parámetro | Variable de entorno | Valor por defecto | Descripción |
+|---|---|---:|---|
+| `-H`, `--host` | `RF_TELNET_HOST` | `127.0.0.1` | Host Telnet del almacén |
+| `-p`, `--port` | `RF_TELNET_PORT` | `23` | Puerto Telnet del almacén |
+| `--listen-host` | `RF_LISTEN_HOST` | `0.0.0.0` | Dirección de escucha web; `0.0.0.0` permite conexiones LAN |
+| `--listen-port` | `RF_LISTEN_PORT` | `8000` | Puerto HTTP/WebSocket |
+| `--telnet-user` | `RF_TELNET_USER` | Vacío | Usuario enviado al detectar un prompt de login |
+| `--telnet-pass` | `RF_TELNET_PASS` | Vacío | Contraseña enviada al detectar un prompt de contraseña |
+| `--reconnect-grace` | `RF_RECONNECT_GRACE` | `60` segundos | Tiempo durante el que una sesión desconectada conserva su conexión Telnet |
+| `--encoding` | `RF_ENCODING` | `latin-1` | Codificación de texto Telnet; `cp437` puede encajar con algunos hosts IBM |
+| `--term` | `RF_TERM` | `vt100` | Tipo de terminal informado durante la negociación Telnet |
+| `--cols` | `RF_SCREEN_COLS` | `40` | Ancho de la cuadrícula del terminal |
+| `--rows` | `RF_SCREEN_ROWS` | `25` | Alto de la cuadrícula del terminal |
+| `--settle-ms` | `RF_SETTLE_MS` | `150` | Tiempo de inactividad antes de enviar una instantánea de pantalla |
+| `--token` | `RF_ACCESS_TOKEN` | Vacío | Token opcional de acceso al WebSocket |
+| `--debug` | `RF_DEBUG` | Desactivado | Registra instantáneas detalladas y tráfico del host |
+| `--debug-io` | `RF_DEBUG_IO` | Desactivado | Registra datos Telnet y ciclo de vida de sesiones, sin instantáneas completas |
+
+### Ejemplo con variables de entorno
 
 ```powershell
 $env:RF_TELNET_HOST = "<warehouse-host>"
 $env:RF_TELNET_USER = "<username>"
 $env:RF_TELNET_PASS = "<password>"
+
 backend\.venv\Scripts\python.exe backend\main.py --debug-io
 ```
 
-Credentials are sent only when the bridge recognizes conventional login/user and password prompts. Avoid committing credentials or sharing command lines containing real passwords.
+> 🔒 Las credenciales solo se envían cuando el puente detecta prompts convencionales de usuario o contraseña.  
+> No subas credenciales al repositorio ni compartas comandos que contengan contraseñas reales.
 
-## Browser controls and keyboard
+---
 
-The hamburger menu provides:
+## 🎛️ Controles del navegador
 
-- **Visual style**: choose Dark or Light. The selection is saved in browser `localStorage` and restored on reload. Light uses `#F2F4F2` for the main background and `#3C88C8` for the accent/header/button color.
-- **Modern renderer**: open `/modern`, which builds native HTML controls directly from terminal rows and does not load the Velocity shim/customization.
-- **Keyboard**: focus or dismiss the hidden mobile keyboard input proxy.
-- **Toggle Raw**: switch between rendered UI and the raw terminal grid. Adding `?raw` starts in raw mode.
-- **Fullscreen**: toggle browser fullscreen where supported.
-- **Aviso de error (Sí/No)**: when a new host message (`@`/`#` on the footer row) appears, the phone vibrates and plays a short beep, like an RF terminal. The same message redrawn does not repeat unless you sent input in between. Saved in `localStorage` (`rf_alert`); on by default. Audio starts after your first tap or key press.
+El menú hamburguesa incluye:
 
-If the host redraws the screen while you are typing in a field, the half-typed text, cursor and focus are kept as long as the screen and the field's host value are unchanged. Any key sent to the host (Enter, ESC, F-keys) discards it: the host's next screen wins.
+| Control | Función |
+|---|---|
+| **Visual style** | Cambia entre tema oscuro y claro. La preferencia se guarda en `localStorage` |
+| **Modern renderer** | Abre `/modern`, que genera controles HTML nativos desde las filas del terminal |
+| **Keyboard** | Muestra u oculta el input oculto que actúa como proxy del teclado móvil |
+| **Toggle Raw** | Alterna entre la interfaz renderizada y la cuadrícula original del terminal |
+| **Fullscreen** | Activa o desactiva pantalla completa, si el navegador lo permite |
+| **Aviso de error** | Activa vibración y pitido cuando aparece un nuevo mensaje de error del host |
 
-The connection status banner is hidden while connected and appears during connection failures or reconnect attempts. `mostrarValorDebug` remains defined by the protected Velocity script; the web app also logs its supplied text to the browser console.
+El tema claro usa `#F2F4F2` como fondo principal y `#3C88C8` como color de acento, cabecera y botones.
 
-Keyboard behavior:
+### Comportamiento del teclado
 
-- F1-F8 and Escape are captured before focused controls/browser shortcuts and sent to the Telnet host.
-- On L2/L3 selection lists in `/modern`, the host cursor row is highlighted; Up/Down and Enter are sent to Telnet so the host controls selection and activation.
-- On other screens, arrows send cursor keys when no text input is focused. In editable RF fields, Up/Down moves between fields, while Left/Right retain normal caret movement.
-- Character keys are sent as typed. The hidden proxy input also handles Android IME input, avoiding duplicate keydown/input sends.
+- `F1`–`F8` y `Escape` se capturan antes que los atajos del navegador y se envían al host Telnet.
+- En listas `L2` / `L3` de `/modern`, la fila del cursor del host se resalta; las flechas y `Enter` se envían a Telnet.
+- En otras pantallas, las flechas envían teclas de cursor si no hay un campo de texto enfocado.
+- En campos editables, `Arriba` y `Abajo` mueven entre campos; `Izquierda` y `Derecha` conservan el movimiento normal del cursor.
+- Los caracteres se envían tal cual se escriben.
+- El input oculto gestiona la entrada IME de Android y evita envíos duplicados de `keydown` / `input`.
 
-## Session reconnection and shutdown
+### Recuperación al redibujar la pantalla
 
-Both `/` and `/modern` use a per-tab session ID in `sessionStorage`. Switching renderers, refreshing, or recovering from brief network loss reuses the same in-memory Telnet session if it returns before the grace period expires. The default retention is 60 seconds and can be changed with `--reconnect-grace` or `RF_RECONNECT_GRACE`.
+Si el host redibuja la pantalla mientras estás escribiendo, el texto parcial, el cursor y el foco se conservan siempre que la pantalla y el valor del campo del host no cambien.
 
-The session only survives browser reconnects while the Python process remains running and the warehouse host keeps the Telnet connection open. On Python shutdown (including Ctrl+C), retained Telnet sessions are closed immediately rather than waiting for the reconnect grace period.
+Al enviar cualquier tecla al host —`Enter`, `ESC`, teclas de función— se descarta el borrador: la siguiente pantalla del host tiene prioridad.
 
-## Terminal compatibility notes
+---
 
-- The bridge parses a VT/ANSI-style terminal stream using `pyte`. IBM 5250 data streams require a TN5250 implementation instead.
-- Function key mappings are in `KEYMAP` in `backend/main.py`. Arrows follow the host's cursor mode like a VT100 (`--arrow-mode auto`, the default): `ESC O A/B/C/D` after the host sends `ESC[?1h`, `ESC [ A/B/C/D` otherwise. Use `--arrow-mode ss3` or `--arrow-mode csi` (env `RF_ARROW_MODE`) to force one; confirm host behavior before changing them.
-- The Velocity customization expects a 40-column screen and reads its header, body, and footer from configured rows. Adjust `RF_SCREEN_COLS` and `RF_SCREEN_ROWS` to match the host.
-- For use beyond a trusted LAN, put the bridge behind a reverse proxy with TLS (`wss://`) and configure an access token.
+## 🔁 Reconexión y cierre de sesión
+
+Las rutas `/` y `/modern` usan un ID de sesión por pestaña almacenado en `sessionStorage`.
+
+Al recargar, cambiar de renderizador o recuperar una pérdida breve de red, la sesión reutiliza la misma conexión Telnet en memoria si vuelve antes de que termine el periodo de gracia.
+
+- Periodo por defecto: **60 segundos**
+- Configurable con `--reconnect-grace` o `RF_RECONNECT_GRACE`
+- La sesión sobrevive solo mientras el proceso Python siga activo y el host mantenga abierta la conexión Telnet
+- Al cerrar Python —incluido `Ctrl+C`— las sesiones Telnet retenidas se cierran inmediatamente
+
+---
+
+## 🧩 Compatibilidad y seguridad
+
+- El puente interpreta flujos de terminal VT/ANSI mediante `pyte`.
+- Los flujos de datos **IBM 5250 requieren una implementación TN5250**, no este puente.
+- Las asignaciones de teclas de función están en `KEYMAP`, dentro de `backend/main.py`.
+- Las flechas siguen el modo de cursor del host como un VT100 con `--arrow-mode auto`, que es el valor por defecto.
+- Puedes forzar el modo con `--arrow-mode ss3` o `--arrow-mode csi`, también mediante `RF_ARROW_MODE`.
+- La personalización Velocity espera una pantalla de **40 columnas** y lee cabecera, cuerpo y pie desde filas configuradas.
+- Ajusta `RF_SCREEN_COLS` y `RF_SCREEN_ROWS` para que coincidan con el host.
+
+> 🔐 Para usar el servicio fuera de una red local de confianza, colócalo detrás de un reverse proxy con TLS y configura un token de acceso. Usa `wss://` para las conexiones WebSocket seguras.
+
+---
+
+<div align="center">
+
+**RF Web Bridge** · Terminal RF en el navegador, sin cambiar la lógica existente del host.
+
+</div>
