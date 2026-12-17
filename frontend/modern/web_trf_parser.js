@@ -143,6 +143,16 @@
         return "terminal";
     }
 
+    // Last body row that still holds content. Prefix screens keep the footer at
+    // row 11, so the body is rows 1..10; without a footer the body can run to
+    // the end of the screen (long lists must stay reachable, not truncated).
+    function bodyLast(rows, hasFooter) {
+        var max = hasFooter ? FOOTER_ROW - 1 : rows.length - 1;
+        var n = Math.min(max, rows.length - 1);
+        while (n > BODY_FIRST && !String(rows[n] || "").trim()) n--;
+        return n;
+    }
+
     function isNumericLabel(label) {
         return NUMERIC_LABEL.test(label || "");
     }
@@ -284,7 +294,10 @@
         var list = el("div", "m-list");
         list.setAttribute("role", "listbox");
         var cursorRow = cursor && cursor.length > 0 ? Number(cursor[0]) : -1;
-        for (var r = BODY_FIRST; r <= BODY_LAST; r++) {
+        // Lists may run past the default 10-row body when the host fills the
+        // screen: render every populated row so long lists scroll, not truncate.
+        var last = Math.max(BODY_LAST, bodyLast(rows, false));
+        for (var r = BODY_FIRST; r <= last; r++) {
             var text = rowText(rows, r);
             if (!text.trim()) continue;
             list.appendChild(listRow(text.replace(/\s+$/, ""), r === cursorRow, listTap(r, cursorRow, ctx)));

@@ -11,6 +11,7 @@ import asyncio
 import sys
 
 ITEMS = ["UBIC A-01-01  12 uds", "UBIC A-01-02   4 uds", "UBIC B-03-07  30 uds", "UBIC C-10-02   1 uds"]
+ITEMS += ["UBIC D-04-%02d  %d uds" % (i, i * 3) for i in range(20)]  # lista larga: fuerza scroll
 BRANCHES = ["V3_2_DEVELOP", "V4_0_DEVELOP", "salir"]
 
 

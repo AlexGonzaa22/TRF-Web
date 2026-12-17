@@ -218,6 +218,18 @@
         return screenKind === "list" || screenKind === "pointer";
     }
 
+    // Up/Down keys scroll the screen instead of going to the host whenever the
+    // content overflows: long lists must be reachable by touch/scroll without
+    // forcing the operator to send arrow keys to the host.
+    function canScrollVertically() {
+        return root.scrollHeight > root.clientHeight + 1;
+    }
+
+    function scrollByPixels(delta) {
+        root.scrollBy({ top: delta, behavior: "smooth" });
+        return true;
+    }
+
     function updateKeybar() {
         keybar.classList.toggle("is-list", isListMode());
     }
@@ -474,6 +486,16 @@
             return;
         }
         if (inUi) return;
+        // Up/Down scroll the screen when the content overflows (long lists),
+        // instead of always forwarding the arrow to the host.
+        if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !isTextField) {
+            if (canScrollVertically()) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                scrollByPixels(event.key === "ArrowDown" ? 80 : -80);
+                return;
+            }
+        }
         if (isListMode() && !isTextField &&
             (event.key === "ArrowUp" || event.key === "ArrowDown" || event.key === "Enter")) {
             event.preventDefault();
