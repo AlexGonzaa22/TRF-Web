@@ -242,8 +242,7 @@
         if (window.navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
         if (target && root.contains(target) && !target.readOnly) {
             target.value = code.slice(0, target.maxLength > 0 ? target.maxLength : code.length);
-            send({ type: "text", text: target.value, row: Number(target.dataset.row),
-                col: Number(target.dataset.col), submit: true });
+            send(WebTRFParser.submitMessage(target.value, target.dataset.hostValue));
             return;
         }
         // No field on screen: behave like a keyboard-wedge scanner.
@@ -396,8 +395,7 @@
                 if (field && !field.readOnly) {
                     var form = field.closest("form");
                     if (form) { form.requestSubmit(); return; }
-                    send({ type: "text", text: field.value, row: Number(field.dataset.row),
-                        col: Number(field.dataset.col), submit: true });
+                    send(WebTRFParser.submitMessage(field.value, field.dataset.hostValue));
                     return;
                 }
             }
