@@ -367,8 +367,25 @@
     }
 
     // A text row without fields: "Clave: valor" becomes a key/value line.
-    function createInfoLine(text) {
+    function createInfoLine(text, ctx) {
         var trimmed = text.trim();
+        // Menu rows ("1.- Codigo EAN", "2.- Dif. Inventario") become tappable
+        // options: a tap sends the option's number, the same as typing it in
+        // the "Opcion: [ ]" field. Host keeps the selection; no local state.
+        // The leading number is optional-prefix ("1.-", "1)", "1 "): split it
+        // off the label instead of leaving the separator inside the text.
+        var opt = /^(\d{1,2})\s*[-.)]*\s*(.+)$/.exec(trimmed);
+        if (opt) {
+            var btn = el("button", "m-tile m-option");
+            btn.type = "button";
+            btn.appendChild(el("span", "m-tile-key", opt[1]));
+            btn.appendChild(el("span", "m-tile-label", opt[2].trim()));
+            btn.addEventListener("click", function () {
+                this.parentNode && this.parentNode.removeChild(this);
+                ctx.send({ type: "text", text: opt[1], submit: true });
+            });
+            return btn;
+        }
         var kv = /^([^:]{1,20}):\s*(\S.*)$/.exec(trimmed);
         if (kv) {
             var line = el("div", "m-kv");
@@ -458,7 +475,7 @@
                     borrowKind = "standalone";
                     continue;
                 }
-                card.appendChild(createInfoLine(line));
+                card.appendChild(createInfoLine(line, ctx));
                 borrow = ""; borrowKind = "";
                 continue;
             }
