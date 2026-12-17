@@ -28,7 +28,14 @@
     --radius: 10px;
     --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --mono: ui-monospace, "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
-    --tap: 52px;
+    /* Escala de 8px (8/12/16/24/32...) y jerarquia de alturas por tipo de
+       componente. Todo ajuste de altura cae en estos pasos; minimo tactil
+       36px (accesibilidad: nunca por debajo). */
+    --h-input: 40px;   /* input estandar, select, boton estandar */
+    --h-compact: 36px; /* input compacto, boton secundario, boton icono */
+    --gap-field: 12px; /* separacion entre campos/pares */
+    --pad-card: 16px;  /* padding interno de tarjetas/paneles */
+    --tap: 52px;       /* objetivo tactil grande heredado (tiles, filas de lista) */
     color-scheme: dark;
 }
 
@@ -82,9 +89,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-topbar {
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-height: 60px;
-    padding: 6px 8px 6px 12px;
+    gap: 8px;
+    min-height: 56px;
+    padding: 4px 8px 4px 12px;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
 }
@@ -125,8 +132,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     display: inline-grid;
     place-items: center;
     flex: 0 0 auto;
-    width: var(--tap);
-    height: var(--tap);
+    width: var(--h-compact);
+    height: var(--h-compact);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface-2);
@@ -138,38 +145,39 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-screen {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--gap-field);
     width: 100%;
     max-width: 760px;
     margin: 0 auto;
-    padding: 14px 12px 12px;
+    padding: 12px;
     overflow-y: auto;
     overscroll-behavior: contain;
 }
 
-.m-body { display: flex; flex-direction: column; gap: 12px; flex: 1 0 auto; }
+.m-body { display: flex; flex-direction: column; gap: var(--gap-field); flex: 1 0 auto; }
 
 .m-card {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    padding: 14px;
+    padding: var(--pad-card);
 }
 
-.m-form { display: flex; flex-direction: column; gap: 14px; }
+.m-form { display: flex; flex-direction: column; gap: var(--gap-field); }
 
-.m-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.m-row { display: flex; flex-wrap: wrap; gap: var(--gap-field); }
 
 .m-pair {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
     flex: 4 1 9rem;
     min-width: 0;
 }
 
 .m-label {
     font-size: .82rem;
+    line-height: 1.25;
     font-weight: 700;
     color: var(--muted);
     letter-spacing: .02em;
@@ -180,14 +188,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-input {
     flex: 1;
     min-width: 0;
-    min-height: var(--tap);
-    padding: 8px 12px;
+    min-height: var(--h-input);
+    padding: 4px 12px;
     border: 2px solid var(--field-line);
     border-radius: 8px;
     background: var(--field-bg);
     color: var(--field-fg);
     font-family: var(--mono);
-    font-size: 1.2rem;
+    font-size: 1.1rem;
     font-weight: 700;
     letter-spacing: .03em;
 }
@@ -197,7 +205,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 .m-scan-btn {
     flex: 0 0 auto;
-    width: var(--tap);
+    width: var(--h-input);
     border: 2px solid var(--line);
     border-radius: 8px;
     background: var(--surface-2);
@@ -238,9 +246,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-tile {
     display: flex;
     align-items: center;
-    gap: 14px;
-    min-height: 64px;
-    padding: 10px 14px;
+    gap: 12px;
+    min-height: 48px;
+    padding: 6px 12px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
@@ -253,31 +261,31 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     display: inline-grid;
     place-items: center;
     flex: 0 0 auto;
-    min-width: 42px;
-    height: 42px;
+    min-width: 36px;
+    height: 36px;
     padding: 0 6px;
     border-radius: 8px;
     background: var(--accent);
     color: var(--accent-fg);
     font-family: var(--mono);
-    font-size: 1.2rem;
+    font-size: 1.1rem;
     font-weight: 800;
 }
 
 /* L2/L3 and "->" lists */
-.m-list { display: flex; flex-direction: column; gap: 6px; }
+.m-list { display: flex; flex-direction: column; gap: 4px; }
 .m-list-row {
     display: flex;
     align-items: center;
-    min-height: var(--tap);
-    padding: 8px 14px;
+    min-height: 40px;
+    padding: 4px 12px;
     border: 1px solid var(--line);
     border-left: 6px solid transparent;
     border-radius: 8px;
     background: var(--surface);
     text-align: left;
     font-family: var(--mono);
-    font-size: 1.02rem;
+    font-size: 1rem;
     font-weight: 700;
 }
 .m-list-text { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -304,8 +312,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-command.is-secondary { background: transparent; border-style: dashed; }
 
 .m-btn {
-    min-height: var(--tap);
-    padding: 0 18px;
+    min-height: var(--h-input);
+    padding: 0 16px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--surface-2);
@@ -315,12 +323,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Host footer: message + F-key actions */
 .m-message {
-    padding: 14px;
+    padding: 10px;
     border-radius: var(--radius);
     background: var(--danger-bg);
     color: var(--danger-fg);
     border: 2px solid var(--danger);
-    font-size: 1.05rem;
+    font-size: 1rem;
     font-weight: 750;
     text-align: center;
 }
@@ -335,9 +343,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-action {
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-height: var(--tap);
-    padding: 6px 12px;
+    gap: 8px;
+    min-height: var(--h-input);
+    padding: 4px 12px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--surface);
@@ -373,7 +381,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-keybar {
     display: flex;
     gap: 6px;
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
     background: var(--surface);
     border-top: 1px solid var(--line);
 }
@@ -384,8 +392,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     align-items: center;
     justify-content: center;
     min-width: 0;
-    min-height: 58px;
-    padding: 4px;
+    min-height: 44px;
+    padding: 2px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface-2);
