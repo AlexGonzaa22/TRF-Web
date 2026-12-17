@@ -47,6 +47,7 @@ RECONNECT_GRACE = int(os.environ.get("RF_RECONNECT_GRACE", "60"))
 ARROW_MODE = os.environ.get("RF_ARROW_MODE", "auto").lower()
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+MODERN_DIR = FRONTEND_DIR / "modern"
 APP_VERSION = "2.0.0"
 
 # Escape sequences sent to the host for on-screen keys. Adjust to your host's
@@ -374,7 +375,7 @@ app = FastAPI(title="RF Web Bridge", lifespan=lifespan)
 
 @app.get("/modern")
 async def modern_page():
-    return FileResponse(FRONTEND_DIR / "modern.html")
+    return FileResponse(MODERN_DIR / "modern.html")
 
 
 @app.get("/api/info")

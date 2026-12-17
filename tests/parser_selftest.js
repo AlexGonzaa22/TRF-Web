@@ -1,6 +1,6 @@
-// node tests/parser_selftest.js — pure checks of web_trf_parser.js (no DOM).
+// node tests/parser_selftest.js — pure checks of frontend/modern/web_trf_parser.js (no DOM).
 "use strict";
-require("../frontend/web_trf_parser.js");
+require("../frontend/modern/web_trf_parser.js");
 const P = globalThis.WebTRFParser;
 const assert = require("assert");
 const blank = (n) => Array(n).fill("");
