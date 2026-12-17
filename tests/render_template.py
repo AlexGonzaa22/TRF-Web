@@ -119,9 +119,11 @@ def main():
                     const value = pair.querySelector('.m-value');
                     const lab = label ? label.textContent : '';
                     const sb = sub ? '+' + sub.textContent : '';
-                    if (input) out.push('[input] ' + (lab || '(no label)') + sb + ' w=' + input.maxLength + ' value=' + JSON.stringify(input.value));
-                    else if (value) out.push('[data] ' + lab + sb + ' = ' + JSON.stringify(value.textContent));
+                    const inGroup = pair.closest('.m-group-row, .m-bare-group') ? ' [in-group]' : '';
+                    if (input) out.push('[input] ' + (lab || '(no label)') + sb + ' w=' + input.maxLength + ' value=' + JSON.stringify(input.value) + inGroup);
+                    else if (value) out.push('[data] ' + lab + sb + ' = ' + JSON.stringify(value.textContent) + inGroup);
                 });
+                document.querySelectorAll('#screen .m-group-values .m-value').forEach(v => out.push('[group-value] ' + JSON.stringify(v.textContent)));
                 document.querySelectorAll('#screen .m-kv').forEach(kv => out.push(`[kv] ${kv.textContent.trim()}`));
                 document.querySelectorAll('#screen .m-text').forEach(t => out.push(`[text] ${t.textContent.trim()}`));
                 document.querySelectorAll('#screen .m-message:not([hidden])').forEach(m => out.push(`[message] ${m.textContent.trim()}`));
