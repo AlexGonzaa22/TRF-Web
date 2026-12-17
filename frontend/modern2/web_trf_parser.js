@@ -414,6 +414,63 @@
         return el("p", "m-text", trimmed);
     }
 
+    // Range grids ("Desde:Al<   >Ps<  > Es< >" + "Tr<   > El<  > Pr< >",
+    // s_invent_info): readonly <dato> cells labelled by the short prefixes
+    // Al/Ps/Es/Tr/El/Pr. Rendered as a grid of cells keeping the terminal
+    // proportions — never one "—" pair per cell. The block title and the
+    // first cell prefix can share a token ("Desde:Al"), so split on ":".
+    var RANGE_TITLE_RE = /^(desde|hasta)$/i;
+    var RANGE_CELL_RE = /^(al|ps|es|tr|el|pr)$/i;
+
+    function rangeTextParts(value) {
+        // "Desde:Al" -> ["Desde", "Al"]; "Ps" -> ["Ps"]; " Es" -> ["Es"].
+        return (value || "").trim().split(":").map(function (p) { return p.trim(); }).filter(Boolean);
+    }
+
+    function isRangeRow(tokens) {
+        if (!tokens.length) return false;
+        var datas = tokens.filter(function (t) { return t.type === "data"; });
+        if (datas.length < 2) return false;
+        return tokens.every(function (t) {
+            if (t.type === "data") return true;
+            // Trailing padding to 40 columns is an empty text token, not a label.
+            var parts = rangeTextParts(t.value);
+            if (!parts.length) return true;
+            return parts.every(function (p) {
+                return RANGE_TITLE_RE.test(p) || RANGE_CELL_RE.test(p);
+            });
+        });
+    }
+
+    function createRangeBlock(tokens) {
+        var block = el("div", "m-range");
+        var wrap = el("div", "m-range-block");
+        var title = "";
+        var cellLabel = "";
+        tokens.forEach(function (t) {
+            var text = (t.value || "").trim();
+            if (t.type === "data") {
+                var cell = el("div", "m-range-cell");
+                if (cellLabel) cell.appendChild(el("span", "m-range-label", cellLabel));
+                cell.appendChild(el("span", "m-range-value", t.value.trim() || "·"));
+                wrap.appendChild(cell);
+                cellLabel = "";
+            } else {
+                rangeTextParts(text).forEach(function (p) {
+                    if (RANGE_TITLE_RE.test(p)) title = p;
+                    else cellLabel = p;
+                });
+            }
+        });
+        if (title) {
+            block.dataset.range = title.toLowerCase();
+            var head = el("div", "m-range-title", title);
+            block.appendChild(head);
+        }
+        block.appendChild(wrap);
+        return block;
+    }
+
     function renderForm(body, rows, ctx) {
         var card = el("section", "m-card m-form");
         // Label borrowing: an unlabeled field ("[...] / <...>") takes the
@@ -483,7 +540,15 @@
                 borrow = ""; borrowKind = ""; // separator resets the label chain
                 continue;
             }
-            var pairs = pairRow(tokenize(line), borrow, borrowKind);
+            var lineTokens = tokenize(line);
+            var pairs = pairRow(lineTokens, borrow, borrowKind);
+            // Range grid rows (readonly Al/Ps/Es cells) bypass pairs entirely.
+            if (isRangeRow(lineTokens)) {
+                flushGroup();
+                card.appendChild(createRangeBlock(lineTokens));
+                borrow = ""; borrowKind = "";
+                continue;
+            }
             if (!pairs.length) {
                 flushGroup();
                 // "Codigo:" / "Login operario :" — a short line ending in a

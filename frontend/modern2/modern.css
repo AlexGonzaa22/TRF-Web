@@ -270,6 +270,47 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-lead { margin: 0; font-size: 1.05rem; font-weight: 700; }
 .m-sep { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 
+/* Range grids (s_invent_info: readonly Al/Ps/Es cells, Desde/Hasta blocks) */
+.m-range { margin: 2px 0; }
+.m-range-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 4px 0 2px;
+}
+.m-range-block {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+.m-range-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface-2);
+}
+.m-range-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    text-transform: uppercase;
+}
+.m-range-value {
+    font-family: var(--mono);
+    font-size: 1rem;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* menu.xml navigation menus (numbered rows -> touch tiles) */
 .m-menu { display: grid; grid-template-columns: 1fr; gap: 10px; }
 @media (min-width: 560px) { .m-menu { grid-template-columns: 1fr 1fr; } }
