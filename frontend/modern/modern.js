@@ -531,6 +531,23 @@
             }).catch(function () {});
     }
 
+    // ---------------------------------------------------- always full screen
+    // The mobile app must never show the browser chrome: enter fullscreen on
+    // the first user gesture (browsers only allow it from one). Best-effort —
+    // iOS Safari and uninstalled pages can refuse; settings button covers that.
+    function enterFullscreen() {
+        var el = document.documentElement;
+        if (!el.requestFullscreen || document.fullscreenElement) return;
+        el.requestFullscreen({ navigationUI: "hide" }).catch(function () {});
+    }
+    function onFirstGesture() {
+        document.removeEventListener("pointerdown", onFirstGesture);
+        document.removeEventListener("keydown", onFirstGesture);
+        enterFullscreen();
+    }
+    document.addEventListener("pointerdown", onFirstGesture);
+    document.addEventListener("keydown", onFirstGesture);
+
     applyTheme();
     applyTextScale(textScaleIndex);
     setState("connecting");
