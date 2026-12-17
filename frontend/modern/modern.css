@@ -82,6 +82,10 @@ body.modern-page {
 
 button, input, output { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
+/* Controles que viven dentro del area scrolleable (#screen): permitir el
+   gesto vertical del navegador para que una lista larga se desplace con el
+   dedo aunque el toque empiece sobre un boton (tap sigue funcionando). */
+.m-list-row, .m-tile, .m-action { touch-action: pan-y; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
 
