@@ -31,8 +31,8 @@ WMB_MENUS: dict = {
         "title": "MENU PRINCIPAL",
         "options": [("1", "Entradas"), ("2", "Salidas"), ("3", "Produccion"),
                     ("4", "Movimientos"), ("5", "Inventario"), ("6", "Utilidades"),
-                    ("9", "Salir")],
-        "next": {"1": "entradas"},
+                    ("7", "Plantillas"), ("9", "Salir")],
+        "next": {"1": "entradas", "7": "plantillas"},
     },
     "entradas": {
         "title": "ENTRADAS",
@@ -44,6 +44,13 @@ WMB_MENUS: dict = {
 }
 
 WMB_PEDIDO = "1234567890"  # fake order number loaded when Enter is pressed
+
+# Catalogo de plantillas wmb disponibles (s_*.v1), ordenadas por nombre.
+def wmb_templates():
+    try:
+        return sorted(f for f in os.listdir(WMB_TEMPLATES) if f.endswith(".v1"))
+    except OSError:
+        return []
 
 
 def at(r, c, t):
@@ -72,6 +79,8 @@ class Host:
         # WMB state
         self.menu = "principal"
         self.pedido = ""
+        self.plantilla_idx = 0   # indice en wmb_templates()
+        self.plantillas_page = 0 # pagina del catalogo (10 por pagina)
 
     def screen(self):
         return self.screen_wmb() if self.wmb else self.screen_legacy()
@@ -132,6 +141,30 @@ class Host:
             for i, line in enumerate(template("s_entlin.v6").split("\n")[:10]):
                 out += at(1 + i, 0, line)
             return out + at(11, 0, "ENTER-Confirmar ESC-Volver")
+        if s == "plantillas":
+            # Catalogo paginado de todas las plantillas (10 por pagina).
+            # Prefijo L2# para que /modern lo renderice como lista navegable.
+            files = wmb_templates()
+            per = 10
+            start = self.plantillas_page * per
+            page = files[start:start + per]
+            total_pages = max(1, (len(files) + per - 1) // per)
+            out = cls() + at(0, 0, "L2#PLANTILLAS WMB")
+            for i, name in enumerate(page):
+                mark = "-> " if (start + i) == self.plantilla_idx else "   "
+                out += at(1 + i, 0, mark + name.replace(".v1", ""))
+            # Cursor en la fila seleccionada (la posee el host, como en L2#).
+            sel_row = 1 + (self.plantilla_idx - start)
+            footer = f"PAG {self.plantillas_page + 1}/{total_pages} "
+            footer += "F5-Ant F6-Sig ENTER-Ver ESC-Volver"
+            return out + at(11, 0, footer) + at(sel_row, 0, "")
+        if s == "plantilla":
+            # Vista de una plantilla concreta, con su nombre como titulo.
+            name = wmb_templates()[self.plantilla_idx]
+            out = cls() + at(0, 0, "PL#" + name.replace(".v1", "").upper())
+            for i, line in enumerate(template(name).split("\n")[:10]):
+                out += at(1 + i, 0, line)
+            return out + at(11, 0, "ENTER-Volver ESC-Volver")
         return cls() + "?"
 
     def key(self, k):
@@ -145,6 +178,23 @@ class Host:
             elif s == "linea":
                 if k in ("ESC", "ENTER"):
                     self.state, self.menu, self.pedido = "menu", "principal", ""
+            elif s == "plantillas":
+                files = wmb_templates()
+                if k == "ESC":
+                    self.state = "menu"
+                elif k == "UP" and self.plantilla_idx > 0:
+                    self.plantilla_idx -= 1
+                elif k == "DOWN" and self.plantilla_idx < len(files) - 1:
+                    self.plantilla_idx += 1
+                elif k == "F5" and self.plantillas_page > 0:
+                    self.plantillas_page -= 1
+                elif k == "F6" and (self.plantillas_page + 1) * 10 < len(files):
+                    self.plantillas_page += 1
+                elif k == "ENTER" and files:
+                    self.state = "plantilla"
+            elif s == "plantilla":
+                if k in ("ENTER", "ESC"):
+                    self.state = "plantillas"
             return
         # --- legacy mode ---
         if s in ("branch", "list"):
@@ -212,7 +262,7 @@ class Host:
 
 
 SEQ = {b"\x1bOA": "UP", b"\x1b[A": "UP", b"\x1bOB": "DOWN", b"\x1b[B": "DOWN",
-       b"\x1bOR": "F3", b"\x1b[15~": "F5", b"\r": "ENTER"}
+       b"\x1bOR": "F3", b"\x1b[15~": "F5", b"\x1b[17~": "F6", b"\r": "ENTER"}
 
 
 async def handle(r, w, wmb):
