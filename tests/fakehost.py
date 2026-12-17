@@ -1,6 +1,7 @@
 """Simulated RF Telnet host for local UI tests (no WSL needed).
 
-    python tests/fakehost.py [port] [--wmb]     # default port 2323
+    python tests/fakehost.py [port] [--wmb]            # default port 2323
+    python tests/fakehost.py [port] --show s_entlin.v6 [--rows 25]
 
 Default mode covers every /modern screen kind: login prompt -> password ->
 "->" branch list -> MU# menu -> PR# form (fields, <data>, @error footer) and
@@ -12,10 +13,16 @@ menu.xml) and screen templates loaded from tests/plantillas/wmb/ (the same
 1 Entradas -> 1 Recepcion Pedido (s_entsel.v1) -> Enter on the order number
 (s_entlin.v6 line entry) -> Enter/Confirmar -> back to the menu.
 
+--show <template> pins the host to one WMB template (e.g. s_usuari.v1): the
+template is printed as-is (40 cols, CRLF normalised, cursor on the first
+[field] when there is one) and every key press echoes it back. This is the
+iteration loop for /modern2: one template at a time, terminal vs. web.
+
 Not a substitute for the live host (constitution 3); it is a smoke fixture.
 """
 import asyncio
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,9 +68,32 @@ def template(name):
         return f.read().replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
 
 
+def template_rows(name):
+    """Template as screen rows, padded to the 25x40 grid like the real host."""
+    lines = template(name).split("\n")
+    rows = [l[:40].ljust(40) for l in lines[:25]]
+    rows += [""] * (25 - len(rows))
+    return rows
+
+
+def first_field(rows):
+    """Row/col of the first [field] in a template — where the host parks the cursor."""
+    for r, line in enumerate(rows):
+        m = re.search(r"\[", line)
+        if m:
+            return r, m.start() + 1
+    for r, line in enumerate(rows):  # fall back to the first <data>
+        m = re.search(r"<", line)
+        if m:
+            return r, m.start() + 1
+    return 0, 0
+
+
 class Host:
-    def __init__(self, wmb=False):
+    def __init__(self, wmb=False, show=None, footer=None):
         self.wmb = wmb
+        self.show = show  # template name pinned by --show (see template_rows)
+        self.footer = footer  # --footer "F3-Salir F5-Refresc ESC-Volver"
         self.state = "login"
         self.cur = 0
         self.line = b""
@@ -74,7 +104,24 @@ class Host:
         self.pedido = ""
 
     def screen(self):
+        if self.show:
+            return self.screen_show()
         return self.screen_wmb() if self.wmb else self.screen_legacy()
+
+    def screen_show(self):
+        """Pinned-template mode: the template is the whole screen."""
+        rows = template_rows(self.show)
+        r, c = first_field(rows)
+        out = cls()
+        for i, line in enumerate(rows):
+            if line.strip():
+                out += at(i, 0, line)
+        # Templates keep only the body; the real host paints its function-key
+        # line separately (row 11+). --footer injects it so the web render can
+        # be compared against the full terminal screen.
+        if self.footer:
+            out += at(11, 0, self.footer[:40])
+        return out + at(r, c, "")
 
     def screen_legacy(self):
         s = self.state
@@ -215,15 +262,21 @@ SEQ = {b"\x1bOA": "UP", b"\x1b[A": "UP", b"\x1bOB": "DOWN", b"\x1b[B": "DOWN",
        b"\x1bOR": "F3", b"\x1b[15~": "F5", b"\r": "ENTER"}
 
 
-async def handle(r, w, wmb):
-    h = Host(wmb=wmb)
+async def handle(r, w, wmb, show=None, footer=None):
+    h = Host(wmb=wmb, show=show, footer=footer)
     w.write(h.screen().encode("latin-1"))
     await w.drain()
     while True:
         d = await r.read(256)
         if not d:
             break
-        if h.state in ("login", "password"):
+        if show:
+            # Pinned mode: keys and text are logged and the same screen comes
+            # back — enough to compare the web render against the terminal.
+            txt = d.decode("latin-1", "ignore").replace("\x1b", "^")
+            print(f"[show] input: {txt!r}", flush=True)
+            out = h.screen()
+        elif h.state in ("login", "password"):
             h.line += d
             if b"\r" in h.line:
                 h.line = b""
@@ -247,8 +300,19 @@ async def handle(r, w, wmb):
 async def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     wmb = "--wmb" in sys.argv
+    show = None
+    footer = None
+    if "--show" in sys.argv:
+        show = sys.argv[sys.argv.index("--show") + 1]
+        rows = template_rows(show)
+        print(f"[show] pinned template {show}: {len([r for r in rows if r.strip()])} non-empty rows, "
+              f"cursor at {first_field(rows)}", flush=True)
+    if "--footer" in sys.argv:
+        footer = sys.argv[sys.argv.index("--footer") + 1]
+        print(f"[show] footer: {footer!r}", flush=True)
     port = int(args[0]) if args else 2323
-    server = await asyncio.start_server(lambda r, w: handle(r, w, wmb), "127.0.0.1", port)
+    server = await asyncio.start_server(lambda r, w: handle(r, w, wmb, show, footer), "127.0.0.1", port)
+    print(f"[fakehost] listening on 127.0.0.1:{port}" + (f" (show={show})" if show else (" (wmb)" if wmb else "")), flush=True)
     async with server:
         await server.serve_forever()
 

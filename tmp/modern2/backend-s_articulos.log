@@ -1,0 +1,31 @@
+INFO:     Started server process [179194]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:2333 (Press CTRL+C to quit)
+INFO:     127.0.0.1:49476 - "GET /modern2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49476 - "GET /modern2/modern.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49480 - "GET /modern2/web_trf_parser.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49486 - "GET /shared/rf-operator.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49488 - "GET /modern2/rf-scanner.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49494 - "GET /modern2/modern.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49494 - "GET /api/info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49498 - "WebSocket /ws?sid=a0c41dd4-ad6d-4f43-9689-6658e275ced5" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:49512 - "WebSocket /ws?sid=a0c41dd4-ad6d-4f43-9689-6658e275ced5" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:45592 - "WebSocket /ws?sid=a0c41dd4-ad6d-4f43-9689-6658e275ced5" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:45606 - "WebSocket /ws?sid=a0c41dd4-ad6d-4f43-9689-6658e275ced5" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:45608 - "WebSocket /ws?sid=a0c41dd4-ad6d-4f43-9689-6658e275ced5" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:45622 - "WebSocket /ws?sid=a0c41dd4-ad6d-4f43-9689-6658e275ced5" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:45626 - "WebSocket /ws?sid=a0c41dd4-ad6d-4f43-9689-6658e275ced5" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:45642 - "WebSocket /ws?sid=a0c41dd4-ad6d-4f43-9689-6658e275ced5" [accepted]
+INFO:     connection open
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [179194]

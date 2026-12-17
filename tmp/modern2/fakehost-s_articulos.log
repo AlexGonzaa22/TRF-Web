@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "/mnt/ai/proyectos/TRF-Web/tests/fakehost.py", line 321, in <module>
+    asyncio.run(main())
+    ~~~~~~~~~~~^^^^^^^^
+  File "/home/alex/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py", line 205, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/home/alex/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py", line 128, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/home/alex/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py", line 720, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/mnt/ai/proyectos/TRF-Web/tests/fakehost.py", line 307, in main
+    rows = template_rows(show)
+  File "/mnt/ai/proyectos/TRF-Web/tests/fakehost.py", line 73, in template_rows
+    lines = template(name).split("\n")
+            ~~~~~~~~^^^^^^
+  File "/mnt/ai/proyectos/TRF-Web/tests/fakehost.py", line 67, in template
+    with open(path, "r", encoding="latin-1") as f:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/mnt/ai/proyectos/TRF-Web/tests/plantillas/wmb/s_articulos'

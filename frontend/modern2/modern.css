@@ -219,6 +219,30 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 .m-suffix { align-self: center; font-weight: 700; color: var(--muted); }
 
+/* S/N confirmation pair (Recepcionar(S/N), Confirmar(S/N) ...) */
+.m-sn { display: flex; gap: 8px; }
+.m-sn-btn {
+    min-width: 56px;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+.m-sn-btn.is-yes { border-color: #2e9e5b; color: #2e9e5b; }
+.m-sn-btn.is-no { border-color: #c0564f; color: #c0564f; }
+.m-sn-btn:active { transform: scale(.97); }
+
+/* Continuation value: a bare <dato> under its labeled pair (Proveedor code+name) */
+.m-pair.is-continuation { flex-basis: 100%; }
+.m-value-cont { color: var(--muted); font-style: italic; }
+
+/* Action buttons: key and description as separate, readable parts */
+.m-action { display: inline-flex; align-items: center; gap: 6px; }
+.m-action-key { font-weight: 800; }
+
 .m-value {
     min-height: 2.2rem;
     padding: 6px 0;

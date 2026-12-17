@@ -29,10 +29,13 @@
     var FOOTER_ROW = 11;
 
     // Labels that ask for a number: the soft keyboard opens in numeric mode.
-    var NUMERIC_LABEL = /\b(cant(idad)?|qty|uds?|unid(ades)?|bultos?|cajas?|peso|kg|kilos|pal(et)?s?|n[ºo°]|num(ero)?|número)\b/i;
+    // Dates and lots count too — WMB forms use them for fechas y lotes.
+    var NUMERIC_LABEL = /\b(cant(idad)?|qty|uds?|unid(ades)?|bultos?|cajas?|peso|kg|kilos|pal(et)?s?|n[ºo°]|num(ero)?|número|fecha|lot(?:e)?|caducidad|expedicion)\b/i;
     var PROMPT_RE = /(login|user(?:name)?|usuario|password|contrase(?:ñ|n)a|clave)\s*:\s*$/i;
     var SECRET_RE = /(password|contrase(?:ñ|n)a|clave)\s*:\s*$/i;
     var POINTER_RE = /^\s*->\s*\S/;
+    // "(S/N)" in a label marks a one-character confirmation field.
+    var SN_LABEL_RE = /\(\s*s\s*\/\s*n\s*\)/i;
 
     function el(tag, cls, text) {
         var e = document.createElement(tag);
@@ -92,12 +95,22 @@
 
     // Groups a row's tokens into {label, field, suffix} pairs: each field takes
     // the text before it as its label; trailing text becomes the last suffix.
-    function pairRow(tokens) {
+    // Rows where the field starts the line ("[        ]", "Cantidad<10>") borrow
+    // prevLabel, which is how the WMB layouts pair them. `kind` says where the
+    // borrowed label came from: "standalone" (a "Codigo:" line above — show it
+    // as the field's label) or "pair" (the previous row's own field label —
+    // continuation, shown as a secondary value instead).
+    function pairRow(tokens, prevLabel, kind) {
         var pairs = [];
         var pending = "";
         tokens.forEach(function (t) {
             if (t.type === "text") { pending += t.value; return; }
-            pairs.push({ label: cleanLabel(pending), field: t, suffix: "" });
+            var inherited = false;
+            if (!pairs.length && !pending.trim() && prevLabel) { pending = prevLabel; inherited = true; }
+            pairs.push({
+                label: cleanLabel(pending), field: t, suffix: "",
+                inherited: inherited, borrowKind: inherited ? (kind || "pair") : ""
+            });
             pending = "";
         });
         var rest = pending.trim();
@@ -129,17 +142,15 @@
     }
 
     // Picks a renderer for the snapshot. Pure (no DOM): see selfTest().
+    // modern2: no prefix convention — the content decides. Screens with
+    // editable [fields] render as forms; the rest fall back to terminal.
     function classify(rows, cursor) {
-        var prefix = screenPrefix(rows);
-        if (prefix === "MU#") return "menu";
-        if (prefix === "L2#" || prefix === "L3#") return "list";
-        if (prefix) return "form";
         var r;
         for (r = 0; r < rows.length; r++) if (POINTER_RE.test(String(rows[r] || ""))) return "pointer";
         var cRow = cursor && cursor.length ? Number(cursor[0]) : -1;
         var before = String(rows[cRow] || "").slice(0, cursor && cursor.length > 1 ? Number(cursor[1]) : undefined);
         if (PROMPT_RE.test(before)) return "prompt";
-        if (hasFields(rows, BODY_FIRST, BODY_LAST)) return "form";
+        if (hasFields(rows, 0, BODY_LAST)) return "form";
         return "terminal";
     }
 
@@ -158,6 +169,24 @@
     }
 
     // ------------------------------------------------------------------ fields
+    // S/N confirmation: one character, S or N. Rendered as two buttons that
+    // send the letter straight to the host — no keyboard, no ambiguity.
+    function createSNControl(pair, rowIndex, ctx) {
+        var box = el("div", "m-sn");
+        box.setAttribute("role", "group");
+        box.setAttribute("aria-label", pair.label || "Confirmar");
+        ["S", "N"].forEach(function (letter) {
+            var button = el("button", "m-sn-btn", letter);
+            button.type = "button";
+            button.classList.add(letter === "S" ? "is-yes" : "is-no");
+            button.addEventListener("click", function () {
+                ctx.send({ type: "text", text: letter, row: rowIndex, col: pair.field.start, submit: true });
+            });
+            box.appendChild(button);
+        });
+        return box;
+    }
+
     function createInput(token, rowIndex, label, ctx) {
         var field = el("input", "m-input");
         field.type = "text";
@@ -189,11 +218,28 @@
 
     function createPair(pair, rowIndex, ctx) {
         var box = el("div", "m-pair");
-        if (pair.label) box.appendChild(el("span", "m-label", pair.label));
+        // A label borrowed from a standalone "Codigo:" line IS the field's
+        // label; a label borrowed from the previous pair is a continuation
+        // (Proveedor code + name) shown as a secondary value instead.
+        var standalone = pair.inherited && pair.borrowKind === "standalone";
+        // Show the label when the pair has its own, or when it was borrowed
+        // from a standalone "Codigo:" line (continuations hide it instead).
+        if (pair.label && (!pair.inherited || standalone)) box.appendChild(el("span", "m-label", pair.label));
         var line = el("div", "m-pair-line");
+        var isSN = pair.field.type === "input" && pair.field.width <= 2 &&
+            SN_LABEL_RE.test(pair.label || "");
         if (pair.field.type === "data") {
-            line.appendChild(el("div", "m-value", pair.field.value.trim() || "—"));
-            box.classList.add("is-data");
+            if (pair.inherited && !standalone) {
+                // Continuation row (the bare "<name>" under "Proveedor <code>"):
+                // stacked under the labeled value, without repeating the label.
+                line.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+                box.classList.add("is-data", "is-continuation");
+            } else {
+                line.appendChild(el("div", "m-value", pair.field.value.trim() || "—"));
+                box.classList.add("is-data");
+            }
+        } else if (isSN) {
+            line.appendChild(createSNControl(pair, rowIndex, ctx));
         } else {
             var input = createInput(pair.field, rowIndex, pair.label, ctx);
             line.appendChild(input);
@@ -228,17 +274,52 @@
 
     function renderForm(body, rows, ctx) {
         var card = el("section", "m-card m-form");
-        for (var r = BODY_FIRST; r <= BODY_LAST; r++) {
+        // Label borrowing: an unlabeled field ("[...]", "<...>") takes the
+        // label of the previous text row. Two shapes exist in WMB layouts:
+        //   "Codigo:" on its own line, field on the next row  → standalone:
+        //     the label IS the field's label ("Login operario" + input)
+        //   "Proveedor <code>" with a bare "<name>" below    → pair:
+        //     continuation, shown as a secondary value
+        // A separator or plain-text row resets the chain.
+        var borrow = "";
+        var borrowKind = "";
+        // modern2: prefix-less screens put content on row 0 too (e.g. the
+        // order number of s_entsel.v1 sits on the very first row).
+        for (var r = 0; r <= BODY_LAST; r++) {
             var line = rowText(rows, r);
             var trimmed = line.trim();
             if (!trimmed) continue;
-            if (/^[-=_*]{4,}$/.test(trimmed)) { card.appendChild(el("hr", "m-sep")); continue; }
-            var pairs = pairRow(tokenize(line));
-            if (!pairs.length) { card.appendChild(createInfoLine(line)); continue; }
+            if (/^[-=_*]{4,}$/.test(trimmed)) {
+                card.appendChild(el("hr", "m-sep"));
+                borrow = ""; borrowKind = ""; // separator resets the label chain
+                continue;
+            }
+            var pairs = pairRow(tokenize(line), borrow, borrowKind);
+            if (!pairs.length) {
+                // "Codigo:" / "Login operario :" — a short line ending in a
+                // colon labels the next field row instead of standing alone.
+                if (/:\s*$/.test(trimmed) && trimmed.length <= 30) {
+                    borrow = cleanLabel(trimmed);
+                    borrowKind = "standalone";
+                    continue;
+                }
+                card.appendChild(createInfoLine(line));
+                borrow = ""; borrowKind = "";
+                continue;
+            }
             var row = el("div", "m-row");
             row.dataset.row = String(r);
             pairs.forEach(function (pair) { row.appendChild(createPair(pair, r, ctx)); });
             card.appendChild(row);
+            // A row with its own text labels resets the chain; a pure field
+            // row keeps borrowing until a labeled row or text resets it.
+            var hasOwnText = pairs.some(function (p) { return !p.inherited && cleanLabel(p.label); });
+            if (hasOwnText) {
+                var labeled = pairs.filter(function (p) { return cleanLabel(p.label); });
+                borrow = labeled.length ? cleanLabel(labeled[labeled.length - 1].label) : "";
+                borrowKind = borrow ? "pair" : "";
+            }
+            // else: keep borrow alive for the next row
         }
         body.appendChild(card);
     }
@@ -252,7 +333,7 @@
         for (var i = BODY_FIRST; i <= BODY_LAST; i++) {
             var text = rowText(rows, i).trim();
             if (!text || /^[-=_*]{4,}$/.test(text)) continue;
-            var m = /^(\S)[\s.\-)]+(.+)$/.exec(text);
+            var m = /^(\d{1,2}|[A-Z])[.\s\-)\]]+(.+)$/i.exec(text);
             var tile = el("button", "m-tile");
             tile.type = "button";
             tile.appendChild(el("span", "m-tile-key", m ? m[1] : text.charAt(0)));
@@ -398,22 +479,23 @@
     // Otherwise "F1-Todas ESC-Salir" style blocks become action buttons; a
     // footer with no recognisable action is shown as plain text.
     function parseFooterActions(text) {
-        var re = /\b(F?[1-8]|ESC)\s*([.\-,])?/gi;
+        // The key is what the host shows ("F3", "ESC"); the separator after it
+        // may be -, ., , or nothing. Comparing against the raw match matters
+        // because "F3".length != "F3-".length once the key is uppercased.
+        var re = /\b(F[1-8]|ESC)\s*(-|\.|,)?/gi;
         var matches = [];
         var match;
         while ((match = re.exec(text)) !== null) {
-            matches.push({ index: match.index, key: match[1].toUpperCase(), separator: match[2] || "" });
+            matches.push({ index: match.index, key: match[1].toUpperCase() });
         }
         var actions = [];
         matches.forEach(function (item, index) {
             var next = matches[index + 1];
-            var block = text.slice(item.index, next ? next.index : text.length).trim();
-            var description = block.slice((item.key + item.separator).length)
-                .replace(/^[.\-,]+|[.\-,]+$/g, "").trim();
+            var block = text.slice(item.index, next ? next.index : text.length);
+            // Drop the key itself plus its separator, whatever the separator was.
+            var description = block.replace(/^(?:F[1-8]|ESC)\s*(?:-|\.|,)?\s*/i, "").trim();
             if (!description) return;
-            var isEsc = item.key === "ESC";
-            var number = item.key.replace(/\D/g, "");
-            actions.push({ key: isEsc ? "ESC" : "F" + number, label: description });
+            actions.push({ key: item.key === "ESC" ? "ESC" : "F" + item.key.replace(/\D/g, ""), label: description });
         });
         return actions;
     }
@@ -426,6 +508,13 @@
             messageEl.hidden = !messageEl.textContent;
             return;
         }
+        // One text row can carry several lines of key hints; render each.
+        text.split(/\n+/).forEach(function (part) {
+            if (part.trim()) renderFooterLine(footerEl, messageEl, part.trim(), ctx);
+        });
+    }
+
+    function renderFooterLine(footerEl, messageEl, text, ctx) {
         var actions = parseFooterActions(text);
         if (!actions.length) {
             messageEl.textContent = text;
@@ -473,8 +562,7 @@
         };
         try {
             var kind = classify(rows, cursor);
-            var prefixed = !!screenPrefix(rows);
-            var title = prefixed ? titleFromRow(rowText(rows, HEADER_ROW)) : "";
+            var title = "";
             if (options.titleEl) options.titleEl.textContent = title || "Terminal RF";
 
             root.replaceChildren();
@@ -493,7 +581,14 @@
             else if (kind === "terminal") renderTerminal(body, rows, cursor, ctx);
             else renderForm(body, rows, ctx);
 
-            if (prefixed) renderFooter(footer, message, rowText(rows, FOOTER_ROW), ctx);
+            // Prefix-less screens have no footer convention, but the host
+            // still paints key hints below row 10 ("F1-Todas ESC-Salir"):
+            // render any text-only row there as a message/action line.
+            var last = lastRow(rows);
+            for (var f = BODY_LAST + 1; f <= last; f++) {
+                var ftext = rowText(rows, f).trim();
+                if (ftext && !/[\\[<]/.test(ftext)) renderFooter(footer, message, ftext, ctx);
+            }
             root.appendChild(body);
             root.appendChild(message);
             root.appendChild(footer);

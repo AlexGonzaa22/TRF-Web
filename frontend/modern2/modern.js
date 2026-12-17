@@ -432,6 +432,7 @@
             var msg;
             try { msg = JSON.parse(event.data); } catch (e) { return; }
             if (msg.type === "screen") {
+                window.__rfSnap = msg;
                 if (connState === "connected") setState("connected");
                 if (RFAlert.onSnapshot(msg.rows)) flash("error");
                 render(msg);
