@@ -114,10 +114,13 @@ def main():
                 const out = [];
                 document.querySelectorAll('#screen .m-pair').forEach(pair => {
                     const label = pair.querySelector('.m-label');
+                    const sub = pair.querySelector('.m-sub');
                     const input = pair.querySelector('input');
                     const value = pair.querySelector('.m-value');
-                    if (input) out.push(`[input] ${label?label.textContent:'(no label)'} w=${input.maxLength} value=${JSON.stringify(input.value)}`);
-                    else if (value) out.push(`[data] ${label?label.textContent:''} = ${JSON.stringify(value.textContent)}`);
+                    const lab = label ? label.textContent : '';
+                    const sb = sub ? '+' + sub.textContent : '';
+                    if (input) out.push('[input] ' + (lab || '(no label)') + sb + ' w=' + input.maxLength + ' value=' + JSON.stringify(input.value));
+                    else if (value) out.push('[data] ' + lab + sb + ' = ' + JSON.stringify(value.textContent));
                 });
                 document.querySelectorAll('#screen .m-kv').forEach(kv => out.push(`[kv] ${kv.textContent.trim()}`));
                 document.querySelectorAll('#screen .m-text').forEach(t => out.push(`[text] ${t.textContent.trim()}`));

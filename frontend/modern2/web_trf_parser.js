@@ -31,6 +31,9 @@
     // Labels that ask for a number: the soft keyboard opens in numeric mode.
     // Dates and lots count too — WMB forms use them for fechas y lotes.
     var NUMERIC_LABEL = /\b(cant(idad)?|qty|uds?|unid(ades)?|bultos?|cajas?|peso|kg|kilos|pal(et)?s?|n[ºo°]|num(ero)?|número|fecha|lot(?:e)?|caducidad|expedicion)\b/i;
+    // A lone "-" between two fields is a separator, not a label
+    // ("<   >-<          >", "[   ]-[          ]" in s_envcon.v7).
+    var PUNCT_LABEL_RE = /^[-–—.]+$/;
     var PROMPT_RE = /(login|user(?:name)?|usuario|password|contrase(?:ñ|n)a|clave)\s*:\s*$/i;
     var SECRET_RE = /(password|contrase(?:ñ|n)a|clave)\s*:\s*$/i;
     var POINTER_RE = /^\s*->\s*\S/;
@@ -93,6 +96,18 @@
         return tokens;
     }
 
+    // "Zona      D" → {label:"Zona", sub:"D"}; " / H" → {label:"", sub:"H"}.
+    // A trailing (or standalone) 1-3 letter alphabetic token is a sub-label
+    // of the field — WMB inventory screens pair D/H ranges on one row — not
+    // part of the main label. Punctuation-only heads ("/") are not labels.
+    function splitSubLabel(text) {
+        var m = /^(.*?)(?:^|\s)([A-Za-z]{1,3})\s*\/?\s*$/.exec(text);
+        if (!m || !m[1]) return null; // nothing before the token: no main label to split
+        var head = m[1].trim();
+        var label = /[A-Za-z0-9]/.test(head) ? cleanLabel(m[1]) : "";
+        return { label: label, sub: m[2] };
+    }
+
     // Groups a row's tokens into {label, field, suffix} pairs: each field takes
     // the text before it as its label; trailing text becomes the last suffix.
     // Rows where the field starts the line ("[        ]", "Cantidad<10>") borrow
@@ -100,6 +115,8 @@
     // borrowed label came from: "standalone" (a "Codigo:" line above — show it
     // as the field's label) or "pair" (the previous row's own field label —
     // continuation, shown as a secondary value instead).
+    // Input fields whose text ends in a short token ("Zona      D[ ] / H[ ]")
+    // split it off as a sub-label.
     function pairRow(tokens, prevLabel, kind) {
         var pairs = [];
         var pending = "";
@@ -107,8 +124,22 @@
             if (t.type === "text") { pending += t.value; return; }
             var inherited = false;
             if (!pairs.length && !pending.trim() && prevLabel) { pending = prevLabel; inherited = true; }
+            var label = cleanLabel(pending);
+            if (isPunctLabel(label)) label = ""; // "-" between fields is a separator
+            var sub = "";
+            if (t.type === "input") {
+                // Sub-label before a field: "Zona D[ ]" splits off "D". Without
+                // a pending label the field may still borrow one from the
+                // previous row and split it too ("Zona" + "D" then "H" below).
+                var split = splitSubLabel(pending);
+                if (split) {
+                    sub = split.sub;
+                    if (label) label = split.label;
+                    else { label = split.label; inherited = !!split.label; }
+                }
+            }
             pairs.push({
-                label: cleanLabel(pending), field: t, suffix: "",
+                label: label, field: t, suffix: "", sub: sub,
                 inherited: inherited, borrowKind: inherited ? (kind || "pair") : ""
             });
             pending = "";
@@ -116,7 +147,7 @@
         var rest = pending.trim();
         if (rest && pairs.length) {
             var last = pairs[pairs.length - 1];
-            if (!last.label) last.label = cleanLabel(rest); // "[    ] Ubic" style
+            if (!last.label && !isPunctLabel(rest)) last.label = cleanLabel(rest); // "[    ] Ubic" style
             else last.suffix = rest;
         }
         return pairs;
@@ -124,6 +155,12 @@
 
     function cleanLabel(text) {
         return text.replace(/[:.\s]+$/, "").replace(/^[\s.]+/, "").trim();
+    }
+
+    // A text run made only of punctuation ("-" between two fields) is a
+    // separator, never a label.
+    function isPunctLabel(text) {
+        return PUNCT_LABEL_RE.test((text || "").trim());
     }
 
     function hasFields(rows, from, to) {
@@ -225,6 +262,7 @@
         // Show the label when the pair has its own, or when it was borrowed
         // from a standalone "Codigo:" line (continuations hide it instead).
         if (pair.label && (!pair.inherited || standalone)) box.appendChild(el("span", "m-label", pair.label));
+        if (pair.sub) box.appendChild(el("span", "m-sub", pair.sub));
         var line = el("div", "m-pair-line");
         var isSN = pair.field.type === "input" && pair.field.width <= 2 &&
             SN_LABEL_RE.test(pair.label || "");

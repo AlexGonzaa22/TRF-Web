@@ -219,6 +219,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 .m-suffix { align-self: center; font-weight: 700; color: var(--muted); }
 
+/* Sub-label next to the main one: "Zona" + "D" (D/H range pairs) */
+.m-sub { align-self: center; font-weight: 700; color: var(--accent); margin-left: 2px; }
+
 /* S/N confirmation pair (Recepcionar(S/N), Confirmar(S/N) ...) */
 .m-sn { display: flex; gap: 8px; }
 .m-sn-btn {
