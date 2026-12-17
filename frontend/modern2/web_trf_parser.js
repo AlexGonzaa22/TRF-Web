@@ -384,6 +384,31 @@
         return row;
     }
 
+    // One cell of a label-less record row ("   :<dato>[input]" in s_entlin):
+    // the host prints no caption, so the value and the input sit side by
+    // side with their own width, as the terminal lays them out.
+    function createRecordCell(pair, rowIndex, ctx) {
+        var box = el("div", "m-pair m-record-cell");
+        if (pair.field.type === "data") {
+            box.appendChild(el("div", "m-value", pair.field.value.trim() || "—"));
+            box.classList.add("is-data");
+        } else {
+            var input = createInput(pair.field, rowIndex, "", ctx);
+            box.appendChild(input);
+            if (ctx.onScan) {
+                var scan = el("button", "m-scan-btn");
+                scan.type = "button";
+                scan.title = "Escanear con la cámara";
+                scan.setAttribute("aria-label", "Escanear código");
+                scan.innerHTML = ICON_SCAN;
+                scan.addEventListener("click", function () { ctx.onScan(input); });
+                box.appendChild(scan);
+            }
+        }
+        box.style.flexGrow = String(Math.max(4, pair.field.width));
+        return box;
+    }
+
     // A text row without fields: "Clave: valor" becomes a key/value line.
     function createInfoLine(text, ctx) {
         var trimmed = text.trim();
@@ -566,10 +591,35 @@
             // rows that follow join it instead of rendering lone "—" pairs.
             var headInput = pairs.filter(function (p) { return p.field.type === "input" && !p.inherited; })[0];
             var hasOwnText = pairs.some(function (p) { return !p.inherited && cleanLabel(p.label); });
-            if (headInput && !group.length) {
+            // Label-less field pairs ("   :<dato>[input]" in s_entlin): the
+            // host prints no caption, so value + input sit side by side in
+            // ONE row. These rows never join a continuation group, and an
+            // already-open group must NOT swallow their data cells (that
+            // turned the group's input into a phantom "—" row).
+            var allUnlabeled = pairs.every(function (p) {
+                return !p.label && !p.sub && !p.suffix;
+            });
+            // Label-less rows are not group heads: they never join a
+            // continuation group either, they render as record rows.
+            var isRecordRow = allUnlabeled &&
+                pairs.some(function (p) { return p.field.type === "input"; });
+            if (isRecordRow) {
+                var hasOwnInput = pairs.some(function (p) {
+                    return p.field.type === "input" && !p.inherited;
+                });
+                if (hasOwnInput) flushGroup();
+                var reg = el("div", "m-row m-record");
+                reg.dataset.row = String(r);
+                pairs.forEach(function (pair) {
+                    reg.appendChild(createRecordCell(pair, r, ctx));
+                });
+                card.appendChild(reg);
+            } else if (headInput && !group.length) {
                 flushGroup();
                 group = pairs.slice(); // buffered until the continuation run ends
-                group[0].field.row = r;
+                // Every pair of the group carries its real row (flushGroup
+                // reads field.row off the head pair for dataset.row).
+                group.forEach(function (p) { p.field.row = r; });
             } else if (pairs.every(isBareCont)) {
                 // Continuation row: merge into the open group (or start a
                 // bare group when no labeled field precedes it).
