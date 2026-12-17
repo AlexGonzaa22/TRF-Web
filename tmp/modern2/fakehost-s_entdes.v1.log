@@ -1,0 +1,3 @@
+[show] pinned template s_entdes.v1: 10 non-empty rows, cursor at (7, 14)
+[show] footer: 'F1-Ayuda F3-Salir F5-Refresc ESC-Volver'
+[fakehost] listening on 127.0.0.1:2323 (show=s_entdes.v1)
