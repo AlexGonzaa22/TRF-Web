@@ -94,6 +94,18 @@ Con clic derecho sobre el icono puedes abrir la terminal, copiar la **dirección
 
 ---
 
+## 🐧 Instalación en un servidor Linux
+
+Clona el repo en el servidor (en una carpeta propia, junto al TRF) y ejecuta:
+
+```bash
+sudo ./install-linux.sh
+```
+
+Crea el entorno Python, escribe `/etc/trf-web.env` (con un token aleatorio y permisos 600), instala el servicio systemd `trf-web`, abre el puerto en `ufw`/`firewalld` si están activos y te muestra la URL para los terminales. Por defecto conecta a `127.0.0.1:23`. Para otro puerto: `sudo RF_TELNET_PORT=2323 ./install-linux.sh`. Puedes volver a ejecutarlo tras un `git pull`: la configuración se conserva.
+
+---
+
 ## 📱 Interfaz de almacén — `/modern` v2
 
 La interfaz moderna está diseñada para operar de forma rápida desde un móvil o tablet.
