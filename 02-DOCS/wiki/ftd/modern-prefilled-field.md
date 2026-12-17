@@ -23,7 +23,7 @@ Causa, sacada del log `--debug-io` del host real (2026-12-17): `/modern` enviaba
 - [x] «Aceptar» de la barra, igual. Prueba: Playwright.
 - [x] Campo vacío tecleado → `65464` + submit, como antes. Prueba: Playwright.
 - [x] La prueba falla con el código anterior. Prueba: `git stash` → envía `"000050"`.
-- [ ] Validado contra el host real.
+- [x] Validado contra el host real. Prueba: confirmación del usuario («Ya funciona», 2026-12-17).
 
 ## Evidence
 2026-12-17. Se inyectó la pantalla del log en `/modern` (`rfSocket.onmessage`), con el backend y el host falso detrás:
@@ -33,5 +33,5 @@ Causa, sacada del log `--debug-io` del host real (2026-12-17): `/modern` enviaba
 - `node tests/parser_selftest.js` OK. `node --check` OK.
 
 ## Next
-- Validar con el host real.
+- Validado con el host real.
 - Pendiente: un valor rellenado que se **edita o sustituye** (no solo ampliado) aún se envía entero. Antes hay que comprobar si el host acepta borrar con BACKSPACE (`\x7f`).
