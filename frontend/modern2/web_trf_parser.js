@@ -31,6 +31,10 @@
     // Labels that ask for a number: the soft keyboard opens in numeric mode.
     // Dates and lots count too — WMB forms use them for fechas y lotes.
     var NUMERIC_LABEL = /\b(cant(idad)?|qty|uds?|unid(ades)?|bultos?|cajas?|peso|kg|kilos|pal(et)?s?|n[ºo°]|num(ero)?|número|fecha|lot(?:e)?|caducidad|expedicion)\b/i;
+    // Action rows whose label mentions a container are not quantities:
+    // "Volcar en Caja" (s_envcer) and "Cajas Compl." (s_calcajas) are
+    // actions/status, not amounts — they must not pop a numeric keyboard.
+    var NUMERIC_EXCLUDE = /volcar|compl/i;
     // A lone "-" between two fields is a separator, not a label
     // ("<   >-<          >", "[   ]-[          ]" in s_envcon.v7).
     var PUNCT_LABEL_RE = /^[-–—.]+$/;
@@ -220,7 +224,7 @@
     }
 
     function isNumericLabel(label) {
-        return NUMERIC_LABEL.test(label || "");
+        return NUMERIC_LABEL.test(label || "") && !NUMERIC_EXCLUDE.test(label || "");
     }
 
     // ------------------------------------------------------------------ fields
@@ -418,6 +422,12 @@
         // The leading number is optional-prefix ("1.-", "1)", "1 "): split it
         // off the label instead of leaving the separator inside the text.
         var opt = /^(\d{1,2})\s*[-.)]*\s*(.+)$/.exec(trimmed);
+        if (!opt) {
+            // Reversed option rows ("Cubeta - 1" in s_config): text first,
+            // option number last. Same tap contract — send the number.
+            var rev = /^(.+?)\s*[-–]\s*(\d{1,2})$/.exec(trimmed);
+            if (rev) opt = [null, rev[2], rev[1]];
+        }
         if (opt) {
             var btn = el("button", "m-tile m-option");
             btn.type = "button";
