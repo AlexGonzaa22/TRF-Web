@@ -1,18 +1,49 @@
 """Simulated RF Telnet host for local UI tests (no WSL needed).
 
-    python tests/fakehost.py [port]          # default 2323
-    python backend/main.py -H 127.0.0.1 -p 2323
+    python tests/fakehost.py [port] [--wmb]     # default port 2323
 
-Covers every /modern screen kind: login prompt -> password -> "->" branch
-list -> MU# menu -> PR# form (fields, <data>, @error footer) and L2# list.
+Default mode covers every /modern screen kind: login prompt -> password ->
+"->" branch list -> MU# menu -> PR# form (fields, <data>, @error footer) and
+L2# list.
+
+--wmb mode simulates the real WMB warehouse host: number-key menus (as in
+menu.xml) and screen templates loaded from tests/plantillas/wmb/ (the same
+[field] / <data> layouts /modern renders). Flow: login -> Principal menu ->
+1 Entradas -> 1 Recepcion Pedido (s_entsel.v1) -> Enter on the order number
+(s_entlin.v6 line entry) -> Enter/Confirmar -> back to the menu.
+
 Not a substitute for the live host (constitution 3); it is a smoke fixture.
 """
 import asyncio
+import os
 import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+WMB_TEMPLATES = os.path.join(HERE, "plantillas", "wmb")
 
 ITEMS = ["UBIC A-01-01  12 uds", "UBIC A-01-02   4 uds", "UBIC B-03-07  30 uds", "UBIC C-10-02   1 uds"]
 ITEMS += ["UBIC D-04-%02d  %d uds" % (i, i * 3) for i in range(20)]  # lista larga: fuerza scroll
 BRANCHES = ["V3_2_DEVELOP", "V4_0_DEVELOP", "salir"]
+
+# Menus of the real WMB host (menu.xml): the number key selects the option.
+WMB_MENUS: dict = {
+    "principal": {
+        "title": "MENU PRINCIPAL",
+        "options": [("1", "Entradas"), ("2", "Salidas"), ("3", "Produccion"),
+                    ("4", "Movimientos"), ("5", "Inventario"), ("6", "Utilidades"),
+                    ("9", "Salir")],
+        "next": {"1": "entradas"},
+    },
+    "entradas": {
+        "title": "ENTRADAS",
+        "options": [("1", "Recepcion Pedido"), ("2", "Entrada produccion"),
+                    ("3", "Devolucion de cliente"), ("4", "Destino palet"),
+                    ("9", "Salir")],
+        "next": {"1": "recepcion"},
+    },
+}
+
+WMB_PEDIDO = "1234567890"  # fake order number loaded when Enter is pressed
 
 
 def at(r, c, t):
@@ -23,15 +54,29 @@ def cls():
     return "\x1b[H\x1b[2J"
 
 
+def template(name):
+    """Loads a WMB screen template, normalising CRLF to LF."""
+    path = os.path.join(WMB_TEMPLATES, name)
+    with open(path, "r", encoding="latin-1") as f:
+        return f.read().replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
+
+
 class Host:
-    def __init__(self):
+    def __init__(self, wmb=False):
+        self.wmb = wmb
         self.state = "login"
         self.cur = 0
         self.line = b""
         self.error = ""
         self.ubic = ""
+        # WMB state
+        self.menu = "principal"
+        self.pedido = ""
 
     def screen(self):
+        return self.screen_wmb() if self.wmb else self.screen_legacy()
+
+    def screen_legacy(self):
         s = self.state
         if s == "login":
             return "Ubuntu 22.04.5 LTS\r\nALMACEN-SIS01 login: "
@@ -64,8 +109,44 @@ class Host:
             return out + at(11, 0, "F3-Salir") + at(1 + self.cur, 0, "")
         return cls() + "?"
 
+    def screen_wmb(self):
+        s = self.state
+        if s == "login":
+            return "TRF-WMB login: "
+        if s == "password":
+            return "Password: "
+        if s == "menu":
+            m = WMB_MENUS[self.menu]
+            # Prefijo MU# para que /modern renderice el menu como tiles.
+            out = cls() + at(0, 0, "MU#" + m["title"])
+            for i, (key, text) in enumerate(m["options"]):
+                out += at(1 + i, 0, key + " " + text)
+            return out + at(11, 0, "9 Salir")
+        if s == "recepcion":
+            out = cls() + at(0, 0, "RE#REC. PEDIDO")
+            for i, line in enumerate(template("s_entsel.v1").split("\n")[:10]):
+                out += at(1 + i, 0, line)
+            return out + at(11, 0, "ENTER-Siguiente ESC-Volver") + at(1, 9, "")
+        if s == "linea":
+            out = cls() + at(0, 0, "RE#LINEA " + self.pedido)
+            for i, line in enumerate(template("s_entlin.v6").split("\n")[:10]):
+                out += at(1 + i, 0, line)
+            return out + at(11, 0, "ENTER-Confirmar ESC-Volver")
+        return cls() + "?"
+
     def key(self, k):
         s = self.state
+        if self.wmb:
+            if s == "recepcion":
+                if k == "ESC":
+                    self.state = "menu"
+                elif k == "ENTER":
+                    self.state, self.pedido = "linea", WMB_PEDIDO
+            elif s == "linea":
+                if k in ("ESC", "ENTER"):
+                    self.state, self.menu, self.pedido = "menu", "principal", ""
+            return
+        # --- legacy mode ---
         if s in ("branch", "list"):
             n = len(BRANCHES) if s == "branch" else len(ITEMS)
             if k in ("UP", "DOWN"):
@@ -84,6 +165,32 @@ class Host:
 
     def text(self, data):
         s = self.state
+        if self.wmb:
+            if s == "menu":
+                ch = data[:1].decode("latin-1", "ignore")
+                m = WMB_MENUS[self.menu]
+                for opt_key, _ in m["options"]:
+                    if ch != opt_key:
+                        continue
+                    if opt_key == "9":
+                        self.state = "login"  # IDC_EXIT
+                    elif opt_key in m["next"]:
+                        nxt = m["next"][opt_key]
+                        if nxt in WMB_MENUS:
+                            self.menu = nxt          # otro menu (entradas...)
+                        else:
+                            self.state = nxt          # pantalla (recepcion...)
+                            if nxt == "recepcion":
+                                self.pedido = ""
+                    return None
+                return None
+            if s in ("recepcion", "linea") and data[:1] == b"\r":
+                if s == "recepcion":
+                    self.state, self.pedido = "linea", WMB_PEDIDO
+                else:
+                    self.state, self.menu, self.pedido = "menu", "principal", ""
+            return None
+        # --- legacy mode ---
         if s == "menu":
             ch = data[:1]
             if ch == b"1":
@@ -108,8 +215,8 @@ SEQ = {b"\x1bOA": "UP", b"\x1b[A": "UP", b"\x1bOB": "DOWN", b"\x1b[B": "DOWN",
        b"\x1bOR": "F3", b"\x1b[15~": "F5", b"\r": "ENTER"}
 
 
-async def handle(r, w):
-    h = Host()
+async def handle(r, w, wmb):
+    h = Host(wmb=wmb)
     w.write(h.screen().encode("latin-1"))
     await w.drain()
     while True:
@@ -120,12 +227,13 @@ async def handle(r, w):
             h.line += d
             if b"\r" in h.line:
                 h.line = b""
-                h.state = "password" if h.state == "login" else "branch"
+                h.state = "password" if h.state == "login" else ("menu" if h.wmb else "branch")
                 out = "\r\n" + h.screen()
             else:
                 out = d.decode("latin-1") if h.state == "login" else ""
         else:
-            if d in SEQ and not (d == b"\r" and h.state == "form"):
+            enterable = h.state in ("form", "recepcion", "linea")
+            if d in SEQ and not (d == b"\r" and enterable):
                 h.key(SEQ[d])
             elif d == b"\x1b":
                 h.key("ESC")
@@ -137,8 +245,10 @@ async def handle(r, w):
 
 
 async def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 2323
-    server = await asyncio.start_server(handle, "127.0.0.1", port)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    wmb = "--wmb" in sys.argv
+    port = int(args[0]) if args else 2323
+    server = await asyncio.start_server(lambda r, w: handle(r, w, wmb), "127.0.0.1", port)
     async with server:
         await server.serve_forever()
 
