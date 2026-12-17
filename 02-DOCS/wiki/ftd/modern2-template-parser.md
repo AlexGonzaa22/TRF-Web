@@ -52,9 +52,9 @@ Filas `Desde:Al< > Ps< > Es< >` / `Hasta:…` / `Tr< > El< > Pr< >` → bloque `
 - Filas `Texto - N` (revertidas, p. ej. `Cubeta - 1` en s_config) aún NO se detectan: backlog.
 
 ## Backlog conocido
-1. **Filas `   :<        >[         ]` (s_entlin)**: `cleanLabel("   :")` → `""`, los campos salen sin etiqueta (`— IN:[9]`). Decidir: heredar del grupo o campo suelto. ← *en curso*
-2. `s_config.v1` (`Cubeta - 1` / `Seleccion: [ ]`): opciones revertidas `Texto - N` como botones pulsables.
-3. `NUMERIC_LABEL` falsos positivos: "Volcar en Caja", "Cajas Compl." matchean `cajas?` → teclado numérico indebido; "Cantidad" como continuación pierde el hint.
+1. ~~**Filas `   :<dato>[input]` (s_entlin)**~~ HECHO (2e6b586): fila de registro compacta `m-record` (dato + input), detección antes del buffer de grupo.
+2. ~~`s_config.v1` (`Cubeta - 1` / `Seleccion: [ ]`): opciones revertidas `Texto - N`~~ HECHO (33e0d6b): regex reversa en `createInfoLine`, mismo contrato de tap (envía el número).
+3. ~~`NUMERIC_LABEL` falsos positivos~~ HECHO (33e0d6b): `NUMERIC_EXCLUDE=/volcar|compl/i` — "Volcar en Caja" y "Cajas Compl." ya no forzar teclado numérico; el resto de labels (31) mantienen su comportamiento.
 4. `s_pass_camb` / `s_checkterminal` / `s_modfrm` caen a `kind=terminal`: esperable (no tienen campos etiquetados), pendiente de diseño dedicado si el host real lo exige.
 5. Listas abiertas por teclas F del host real: falta captura real para afinar `renderSelectionList` (en v1 son `L2#/L3#`; en el host real sin prefijo, shape por confirmar).
 
