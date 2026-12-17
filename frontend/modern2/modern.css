@@ -270,7 +270,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-lead { margin: 0; font-size: 1.05rem; font-weight: 700; }
 .m-sep { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
 
-/* MU# menus */
+/* menu.xml navigation menus (numbered rows -> touch tiles) */
 .m-menu { display: grid; grid-template-columns: 1fr; gap: 10px; }
 @media (min-width: 560px) { .m-menu { grid-template-columns: 1fr 1fr; } }
 
@@ -278,14 +278,17 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 48px;
-    padding: 6px 12px;
+    min-height: 56px;
+    padding: 8px 14px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
     text-align: left;
     font-size: 1.05rem;
     font-weight: 700;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
 }
 .m-tile:active { background: var(--surface-2); }
 .m-tile-key {

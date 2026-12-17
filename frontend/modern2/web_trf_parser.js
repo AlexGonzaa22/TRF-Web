@@ -39,6 +39,9 @@
     var POINTER_RE = /^\s*->\s*\S/;
     // "(S/N)" in a label marks a one-character confirmation field.
     var SN_LABEL_RE = /\(\s*s\s*\/\s*n\s*\)/i;
+    // A menu.xml row: number, separator (space, -, ., ) or none), then text.
+    // "1 Entradas", "2.- Salidas", "9) Salir". At least 2 such rows = menu.
+    var MENU_ROW_RE = /^\s*(\d{1,2})\s*[-.)]?\s+(\S.*)$/;
 
     function el(tag, cls, text) {
         var e = document.createElement(tag);
@@ -180,7 +183,8 @@
 
     // Picks a renderer for the snapshot. Pure (no DOM): see selfTest().
     // modern2: no prefix convention — the content decides. Screens with
-    // editable [fields] render as forms; the rest fall back to terminal.
+    // editable [fields] render as forms; menu.xml screens (numbered rows like
+    // "1 Entradas") render as menus; the rest fall back to terminal.
     function classify(rows, cursor) {
         var r;
         for (r = 0; r < rows.length; r++) if (POINTER_RE.test(String(rows[r] || ""))) return "pointer";
@@ -188,7 +192,21 @@
         var before = String(rows[cRow] || "").slice(0, cursor && cursor.length > 1 ? Number(cursor[1]) : undefined);
         if (PROMPT_RE.test(before)) return "prompt";
         if (hasFields(rows, 0, BODY_LAST)) return "form";
+        if (isMenuScreen(rows)) return "menu";
         return "terminal";
+    }
+
+    // menu.xml navigation screens: at least two numbered rows ("1 Entradas",
+    // "9 Salir") and no editable fields (hasFields already returned false).
+    // The title row and blanks are allowed around them.
+    function isMenuScreen(rows) {
+        var menuRows = 0;
+        for (var r = 0; r < rows.length; r++) {
+            var text = String(rows[r] || "").trim();
+            if (!text || /^[-=_*]{4,}$/.test(text)) continue;
+            if (MENU_ROW_RE.test(text)) menuRows++;
+        }
+        return menuRows >= 2;
     }
 
     // Last body row that still holds content. Prefix screens keep the footer at
@@ -513,20 +531,26 @@
     }
 
     // ------------------------------------------------------------------ menus
-    // MU menus: one tile per body row; a tap sends the option's first character
-    // (same behaviour as v1 / Velocity).
+    // menu.xml navigation screens: one tile per numbered row ("1 Entradas",
+    // "9 Salir"); a tap sends the option's number key, same as typing it.
+    // Touch-first: tiles are large buttons; the key hint is visual only.
     function renderMenu(body, rows, ctx) {
         var grid = el("nav", "m-menu");
         grid.setAttribute("aria-label", "Opciones");
-        for (var i = BODY_FIRST; i <= BODY_LAST; i++) {
+        // Menu rows live in the body (rows 0..10). The host may repeat the
+        // exit hint on the footer row (row 11) — stop before it to avoid a
+        // duplicate tile.
+        var last = Math.min(BODY_LAST, rows.length - 1);
+        for (var i = 0; i <= last; i++) {
             var text = rowText(rows, i).trim();
             if (!text || /^[-=_*]{4,}$/.test(text)) continue;
-            var m = /^(\d{1,2}|[A-Z])[.\s\-)\]]+(.+)$/i.exec(text);
+            var m = MENU_ROW_RE.exec(text);
+            if (!m) continue; // title row or non-option text: skip
             var tile = el("button", "m-tile");
             tile.type = "button";
-            tile.appendChild(el("span", "m-tile-key", m ? m[1] : text.charAt(0)));
-            tile.appendChild(el("span", "m-tile-label", m ? m[2].trim() : text));
-            tile.addEventListener("click", sendFn(ctx, { type: "text", text: text.charAt(0) }));
+            tile.appendChild(el("span", "m-tile-key", m[1]));
+            tile.appendChild(el("span", "m-tile-label", m[2].trim()));
+            tile.addEventListener("click", sendFn(ctx, { type: "text", text: m[1], submit: true }));
             grid.appendChild(tile);
         }
         body.appendChild(grid);
