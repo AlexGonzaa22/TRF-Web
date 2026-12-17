@@ -25,4 +25,9 @@ assert.deepStrictEqual(P.parseFooterActions("F3-Salir F5-Refresc ESC-Volver"),
 assert.deepStrictEqual(P.parseFooterActions("Pulse una tecla"), []);
 
 assert.ok(P.isNumericLabel("Cant") && P.isNumericLabel("Uds") && !P.isNumericLabel("Ubic") && !P.isNumericLabel("Lote"));
+// Host-prefilled field (F1 list -> Numero [000050]): accept = Enter only, never resend.
+assert.deepStrictEqual(P.submitMessage("000050", "000050"), { type: "key", name: "ENTER" });
+assert.deepStrictEqual(P.submitMessage("12345", ""), { type: "text", text: "12345", submit: true });
+assert.deepStrictEqual(P.submitMessage("00005012", "000050"), { type: "text", text: "12", submit: true });
+assert.deepStrictEqual(P.submitMessage("", ""), { type: "key", name: "ENTER" });
 console.log("parser selftest OK");

@@ -165,7 +165,7 @@ RF Web Bridge exposes a warehouse RF application running over Telnet through a b
 
 - `GET /modern` serves `frontend/modern.html`. It shares only `rf-operator.js` and the `localStorage`/`sessionStorage` keys with `/` (`rf_visual_theme` dark|light, `rf_text_scale`, `rf_alert`, `rf_token`, `rf_session_id`). Own keys: `rf_wakelock`, `rf_numeric_kb`, `rf_scan_field`.
 - `WebTRFParser.render(root, snapshot, {send, titleEl, onScan, numericKeyboard})` returns the screen kind (stored on `#screen[data-kind]`) or `false` after the raw-text fallback.
-- Editable inputs keep `data-row`, `data-col`, `data-host-value` (RFDraft contract); Enter sends `{type:"text", text, submit:true}`. `<data>` fields render as read-only `div.m-value`, not inputs.
+- Editable inputs keep `data-row`, `data-col`, `data-host-value` (RFDraft contract); Enter/Aceptar/scan go through `WebTRFParser.submitMessage(value, hostValue)`: unchanged host-prefilled value → `{type:"key",name:"ENTER"}` (the host appends typed chars to its own copy, so never resend it); otherwise only the chars after the host value, as `{type:"text", text, submit:true}`. `<data>` fields render as read-only `div.m-value`, not inputs.
 - Lists (`L2#/L3#` and prefix-less `->` blocks): the host owns the selection. Tap = UP/DOWN to that row, tap on the highlighted row = ENTER. Never select locally.
 - Quick-key bar «Aceptar» submits the focused/active field like Enter in it; otherwise sends ENTER.
 - Camera scan fills the target field and submits it; without a field it sends the code + Enter like a keyboard-wedge scanner. `BarcodeDetector`/`getUserMedia`/Wake Lock need HTTPS or `localhost`.

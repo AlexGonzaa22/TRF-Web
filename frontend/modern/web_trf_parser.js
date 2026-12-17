@@ -16,7 +16,7 @@
  *
  * Contract kept from v1 (RFDraft / modern.js rely on it):
  *   editable inputs carry data-row, data-col, data-host-value
- *   Enter in a field sends {type:"text", text, submit:true}
+ *   Enter in a field sends submitMessage(value, hostValue): ENTER if unchanged, else the added text + submit
  *   lists never select locally: arrows/Enter go to the host
  */
 (function (global) {
@@ -158,6 +158,16 @@
     }
 
     // ------------------------------------------------------------------ fields
+    // What to send for a submitted field. The host keeps its own copy of the
+    // field and appends typed chars after it (log 2026-12-17: prefilled 000050
+    // + resent 000050 = "Pedido no existe"), so send only what the user added.
+    function submitMessage(value, hostValue) {
+        var host = hostValue || "";
+        if (value === host) return { type: "key", name: "ENTER" };
+        // shortcut: an edited/replaced prefilled value is still sent whole (host appends it); add erase-first once host editing keys are verified.
+        return { type: "text", text: value.indexOf(host) === 0 ? value.slice(host.length) : value, submit: true };
+    }
+
     function createInput(token, rowIndex, label, ctx) {
         var field = el("input", "m-input");
         field.type = "text";
@@ -181,7 +191,7 @@
         field.addEventListener("keydown", function (event) {
             if (event.key !== "Enter") return;
             event.preventDefault();
-            ctx.send({ type: "text", text: field.value, row: rowIndex, col: token.start, submit: true });
+            ctx.send(submitMessage(field.value, field.dataset.hostValue));
             field.blur();
         });
         return field;
@@ -517,6 +527,7 @@
         pairRow: pairRow,
         parseFooterActions: parseFooterActions,
         isNumericLabel: isNumericLabel,
+        submitMessage: submitMessage,
         ICON_SCAN: ICON_SCAN
     };
 })(typeof window !== "undefined" ? window : globalThis);
