@@ -46,7 +46,8 @@
             ? load("rf_visual_theme", "dark") : "dark",
         wakeLock: load("rf_wakelock", "on") !== "off",
         numeric: load("rf_numeric_kb", "on") !== "off",
-        scanField: load("rf_scan_field", "on") !== "off"
+        scanField: load("rf_scan_field", "on") !== "off",
+        swipe: load("rf_swipe", "on") !== "off"
     };
 
     var THEME_COLORS = { dark: "#14171a", light: "#f4f5f2", sun: "#ffffff" };
@@ -338,6 +339,10 @@
         save("rf_scan_field", v ? "on" : "off");
         if (latestSnapshot) render(latestSnapshot);
     }, RFScanner.supported() ? "" : ' <small>(' + RFScanner.whyUnsupported() + ')</small>');
+    bindToggle("opt-swipe", function () { return prefs.swipe; }, function (v) {
+        prefs.swipe = v;
+        save("rf_swipe", v ? "on" : "off");
+    });
 
     $("fullscreen").addEventListener("click", function () {
         closeSheet();
@@ -418,39 +423,28 @@
         else proxyInput.focus();
     });
 
-    // N2 — "Siguiente campo": with gloves, hopping between small fields is
-    // painful. ⏭ focuses the next editable input in template order
-    // (data-row, then data-col); past the last field it sends ENTER, the
-    // classic "confirm screen" flow. focus() inside the click gesture also
-    // keeps the soft keyboard open on the new field.
-    // document.activeElement is the BUTTON at click time (tapping it blurs
-    // the input), so track the last focused field ourselves.
-    var lastField = null;
-    root.addEventListener("focusin", function (event) {
-        if (event.target && event.target.matches && event.target.matches("input.m-input")) {
-            lastField = event.target;
-        }
-    });
-    $("next-field").addEventListener("click", function () {
-        var fields = Array.prototype.slice.call(editableInputs())
-            .filter(function (f) {
-                return f.dataset.row !== undefined && f.dataset.col !== undefined &&
-                    !f.classList.contains("m-no-autofocus");
-            });
-        if (!fields.length) return;
-        fields.sort(function (a, b) {
-            return (Number(a.dataset.row) - Number(b.dataset.row)) ||
-                   (Number(a.dataset.col) - Number(b.dataset.col));
-        });
-        var idx = lastField ? fields.indexOf(lastField) : -1;
-        if (idx >= 0 && idx < fields.length - 1) {
-            fields[idx + 1].focus();
-            fields[idx + 1].scrollIntoView({ block: "center" });
-        } else {
-            // Last field (or none focused yet): confirm the screen.
-            send({ type: "key", name: "ENTER" });
-        }
-    });
+    // N3 — swipe horizontal = teclas del host. The TRF function keys are
+    // host-internal; the web only maps the gesture to a key press. Right
+    // swipe → ESC (volver), left swipe → ENTER (aceptar). Configurable in
+    // Ajustes (default ON). Only fires on empty areas of .m-body: never
+    // over inputs, lists, tiles or buttons, so text selection and taps keep
+    // working. Threshold 80px, mostly-horizontal movement.
+    var swipeStart = null;
+    root.addEventListener("touchstart", function (event) {
+        if (!prefs.swipe || event.touches.length !== 1) { swipeStart = null; return; }
+        var t = event.target;
+        if (t.closest("input, button, a, .m-list, .m-sn, .m-tile")) { swipeStart = null; return; }
+        swipeStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    }, { passive: true });
+    root.addEventListener("touchend", function (event) {
+        if (!swipeStart) return;
+        var t = event.changedTouches[0];
+        var dx = t.clientX - swipeStart.x;
+        var dy = t.clientY - swipeStart.y;
+        swipeStart = null;
+        if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        send({ type: "key", name: dx > 0 ? "ESC" : "ENTER" });
+    }, { passive: true });
 
     // -------------------------------------------------------------- websocket
     function connect() {
