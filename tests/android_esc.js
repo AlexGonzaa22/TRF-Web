@@ -15,18 +15,29 @@ const BASE = process.argv[2] || "http://127.0.0.1:8077";
     const browser = await chromium.launch();
     let failed = 0;
     for (const view of ["/", "/modern", "/modern2"]) {
-        const page = await browser.newPage();
-        const sent = [];
-        page.on("websocket", (ws) => ws.on("framesent", (f) => sent.push(f.payload)));
-        await page.goto(BASE + view);
-        await page.waitForFunction(() => window.rfSocket && window.rfSocket.readyState === 1);
-        await page.waitForTimeout(500);
-        await page.evaluate(ESC_JS);
-        await page.waitForTimeout(300);
-        const ok = sent.some((s) => JSON.parse(s).type === "key" && JSON.parse(s).name === "ESC");
-        console.log((ok ? "OK  " : "FAIL") + " " + view);
-        if (!ok) failed++;
-        await page.close();
+        for (const focus of ["body", "input"]) { // operators usually have a field focused
+            const page = await browser.newPage();
+            const sent = [];
+            page.on("websocket", (ws) => ws.on("framesent", (f) => sent.push(f.payload)));
+            await page.goto(BASE + view);
+            await page.waitForFunction(() => window.rfSocket && window.rfSocket.readyState === 1);
+            await page.waitForTimeout(500);
+            if (focus === "input") {
+                const ok = await page.evaluate(() => {
+                    var i = document.querySelector("#screen input") || document.querySelector("input");
+                    if (i) i.focus();
+                    return !!i && document.activeElement === i;
+                });
+                if (!ok) { console.log("FAIL " + view + " (no input to focus)"); failed++; await page.close(); continue; }
+            }
+            const before = sent.length; // only frames caused by the injection count
+            await page.evaluate(ESC_JS);
+            await page.waitForTimeout(300);
+            const esc = sent.slice(before).some((s) => { const m = JSON.parse(s); return m.type === "key" && m.name === "ESC"; });
+            console.log((esc ? "OK  " : "FAIL") + " " + view + " [" + focus + "]");
+            if (!esc) failed++;
+            await page.close();
+        }
     }
     await browser.close();
     process.exit(failed ? 1 : 0);

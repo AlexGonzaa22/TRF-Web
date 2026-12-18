@@ -95,7 +95,6 @@ class MainActivity : Activity() {
 
     private fun hideSystemBars() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
             window.insetsController?.let {
                 it.hide(WindowInsets.Type.systemBars())
                 it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -129,9 +128,14 @@ class MainActivity : Activity() {
             .setCancelable(!firstRun)
             .setPositiveButton("Guardar") { _, _ ->
                 val url = normalizeUrl(input.text.toString())
-                prefs().edit().putString(KEY_URL, url).apply()
-                webView.loadUrl(url)
+                if (url.isNotEmpty()) { // blank: keep the old URL (or ask again on first run)
+                    prefs().edit().putString(KEY_URL, url).apply()
+                    webView.loadUrl(url)
+                }
             }
+            // Swallow Back: a long press opens this dialog with the key still held, and its
+            // release would otherwise cancel it at once. "Cancelar" closes it.
+            .setOnKeyListener { _, keyCode, _ -> keyCode == KeyEvent.KEYCODE_BACK }
             .setOnDismissListener {
                 dialogOpen = false
                 hideSystemBars()
@@ -175,6 +179,7 @@ class MainActivity : Activity() {
 
         fun normalizeUrl(raw: String): String {
             val url = raw.trim()
+            if (url.isEmpty() || url == "http://" || url == "https://") return ""
             return if (url.startsWith("http://") || url.startsWith("https://")) url else "http://$url"
         }
     }
