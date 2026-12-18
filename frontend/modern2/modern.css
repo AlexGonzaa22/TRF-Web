@@ -197,60 +197,62 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-pair.is-inline > .m-pair-line { grid-row: 1; grid-column: 2; }
 .m-pair.is-inline > .m-suffix { grid-row: 1; grid-column: 2; justify-self: start; }
 .m-pair.is-inline .m-pair-line { width: 100%; }
-/* D/H range rows ("Zona D[ ] / H[ ]"): the main label lives on the first
-   pair; the second pair carries only a sub-label ("H") and must NOT stack
-   under the first — it stays on the same visual row, label excluded. */
-.m-row > .m-pair:not(.is-inline):not(.is-continuation) {
+/* D/H range rows ("Zona D[ ] / H[ ]"): ALL pairs of a row with sub-labels
+   sit side by side (label + D-field + H-field on ONE line, like the host's
+   40 columns). This overrides the generic .m-pair column layout and the
+   flex-grow it gets from createPair — without it the H input (flex-grow 4)
+   pushes past the card at 380px. */
+.m-row:has(> .m-pair > .m-sub) {
+    flex-wrap: nowrap;
+    align-items: center;
+}
+.m-row:has(> .m-pair > .m-sub) > .m-pair {
     display: flex;
     flex-direction: row;
     align-items: center;
     gap: 6px;
     flex: 0 1 auto;
+    min-width: 0;
 }
-.m-row > .m-pair:not(.is-inline):not(.is-continuation) > .m-sub {
+.m-row:has(> .m-pair > .m-sub) > .m-pair > .m-label,
+.m-row:has(> .m-pair > .m-sub) > .m-pair > .m-sub {
+    flex: 0 0 auto;
     align-self: center;
-    flex: 0 0 auto;
 }
-.m-row > .m-pair:not(.is-inline):not(.is-continuation) > .m-pair-line {
+.m-row:has(> .m-pair > .m-sub) > .m-pair > .m-pair-line {
     flex: 1 1 auto;
     min-width: 0;
 }
-/* A row that carries D/H sub-labels never wraps: label + D-field + H-field
-   stay on ONE line (the host prints them that way on 40 columns). */
-.m-row:has(> .m-pair > .m-sub),
-.m-row.m-group-row:has(.m-sub) {
-    flex-wrap: nowrap;
-    align-items: center;
-}
-.m-row:has(> .m-pair > .m-sub) > .m-pair.is-inline,
-.m-row.m-group-row:has(.m-sub) > .m-label,
-.m-row.m-group-row:has(.m-sub) > .m-sub {
-    flex: 0 0 auto;
-}
-.m-row:has(> .m-pair > .m-sub) > .m-pair:not(.is-inline):not(.is-continuation),
-.m-row.m-group-row:has(.m-sub) > .m-pair-line {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-.m-row.m-group-row:has(.m-sub) > .m-pair-line > .m-pair {
-    flex: 0 0 auto;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
+.m-row:has(> .m-pair > .m-sub) > .m-pair > .m-pair-line > .m-input {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 2.5ch;
 }
 /* Inside a group row, sibling inputs (the "H" field in s_invent, the second
    field in s_envint "Envase [ ]-[ ]") stay inline: sub-label + input on one
-   line, no stacking, no extra grow. */
+   line. Widths follow the template (--w = host columns) but the line is
+   capped to the card: inputs shrink proportionally instead of overflowing
+   the screen (s_invent D/H rows at 380px). */
+.m-row.m-group-row > .m-pair-line {
+    min-width: 0;
+    flex-wrap: nowrap;
+}
+.m-row.m-group-row > .m-pair-line > .m-input {
+    flex: var(--w, 8) 1 0;
+    min-width: 2.5ch;
+    width: auto;
+}
 .m-row.m-group-row > .m-pair-line > .m-pair-line-sib {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    flex: 0 0 auto;
+    flex: var(--w, 8) 1 0;
+    min-width: 0;
 }
 .m-row.m-group-row > .m-pair-line > .m-pair-line-sib > .m-input {
-    flex: 0 0 auto;
-    width: calc(var(--chars, 10) * 1ch + 24px);
+    flex: 1 1 0;
+    min-width: 2.5ch;
+    width: auto;
 }
 /* Narrow screens (<320px, e.g. very old phones): the label may wrap to its
    own line above the field. At the 380x844 target the inline layout fits. */

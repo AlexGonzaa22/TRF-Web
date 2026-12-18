@@ -577,23 +577,25 @@
             if (head && (conts.length || inputs.length > 1)) {
                 // Labeled field + extra fields/values → ONE row. A row can
                 // hold SEVERAL inputs ("Envase [   ]-[          ]" in
-                // s_envint: tipo + envase) — every input renders, they are
-                // real fields, not continuations. Only bare <dato> pairs
-                // stack as continuation values.
+                // s_envint: tipo + envase, "Zona D[ ] / H[ ]" in s_invent).
+                // Every input renders on the same line; only bare <dato>
+                // pairs stack as continuation values. Widths follow the
+                // template: each input grows in proportion to its columns
+                // (CSS --w), the row never wraps and the card never
+                // overflows (min-width:0 everywhere).
                 var grp = el("div", "m-row m-group-row");
                 grp.dataset.row = String(Number(head.field.row || 0));
                 if (head.label) grp.appendChild(el("span", "m-label", head.label));
                 if (head.sub) grp.appendChild(el("span", "m-sub", head.sub));
-                var gline = el("div", "m-pair-line");
+                var gline = el("div", "m-pair-line m-group-line");
+                gline.style.setProperty("--w", String(head.field.width));
                 var ginput = createInput(head.field, Number(head.field.row || 0), head.label, ctx);
                 gline.appendChild(ginput);
                 inputs.slice(1).forEach(function (pair) {
-                    // Unlabeled sibling input on the same row ("-[          ]"
-                    // in s_envint, "H[   ]" in s_invent). Render inline: the
-                    // sub-label goes BEFORE the input, both on one line — no
-                    // createPair() wrapper (it would stack sub over input and
-                    // force flex-grow).
+                    // Sibling input on the same row ("H[   ]", "-[      ]"):
+                    // sub-label + input inline, width from the template.
                     var sib = el("span", "m-pair-line m-pair-line-sib");
+                    sib.style.setProperty("--w", String(pair.field.width));
                     if (pair.sub) sib.appendChild(el("span", "m-sub", pair.sub));
                     sib.appendChild(createInput(pair.field, Number(head.field.row || 0), pair.label, ctx));
                     gline.appendChild(sib);
