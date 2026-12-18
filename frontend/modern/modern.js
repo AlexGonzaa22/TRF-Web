@@ -561,6 +561,9 @@
     function enterFullscreen() {
         var el = document.documentElement;
         if (!el.requestFullscreen || document.fullscreenElement) return;
+        // Installed app (manifest display:fullscreen) is already full screen: the API
+        // fullscreen would make the browser swallow ESC, which the host uses as "back".
+        if (window.matchMedia && matchMedia("(display-mode: fullscreen)").matches) return;
         el.requestFullscreen({ navigationUI: "hide" }).catch(function () {});
     }
     function onFirstGesture() {

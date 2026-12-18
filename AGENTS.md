@@ -177,6 +177,7 @@ RF Web Bridge exposes a warehouse RF application running over Telnet through a b
 - The hidden `#mobile-keyboard-proxy` input is off-screen and supports Android soft-keyboard entry. Its focus/blur must be called synchronously inside the menu button click handler because mobile browsers generally require a direct user gesture to open the keyboard.
 - Android IMEs may emit `input` events with no useful `keydown` character. The proxy's input/composition handlers forward text and suppress duplicate desktop keydown/input sends; preserve this behavior when changing keyboard handling.
 - `requestFullscreen()` must be initiated directly by the Fullscreen click handler. Its returned promise may reject; the current code logs a warning.
+- `manifest.json` uses `display: fullscreen`. `/modern` and `/modern2` auto-request API fullscreen on the first gesture only when not already in `display-mode: fullscreen`: inside API fullscreen the browser swallows ESC (exits fullscreen), and ESC is the host's "back" key.
 - F1-F8 and Escape are captured before focused inputs/browser shortcuts. On L2/L3 lists in `/modern`, the cursor row is highlighted from the Telnet snapshot; Up/Down and Enter are sent to the host, not handled as local selection. On other screens, Up/Down in editable fields moves between fields, Left/Right stays native, and arrows without text focus go to the backend.
 - The connected status banner is hidden; reconnect and error status remains visible.
 
