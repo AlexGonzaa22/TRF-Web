@@ -62,7 +62,7 @@ La misma interfaz TRF Web (`/`, `/modern` o `/modern2`, según la URL guardada),
 - Primer arranque sin URL: diálogo obligatorio «Dirección del servidor». Sin `http://` delante, se añade.
 - Atrás corto → inyecta un `keydown` de Escape en la página. Atrás mantenido ≥ 800 ms → diálogo para cambiar la URL, sin enviar ESC.
 - Error de carga de la página principal → diálogo «Reintentar / Cambiar dirección».
-- Modo inmersivo: las barras del sistema se ocultan y reaparecen un momento con un deslizamiento.
+- Modo inmersivo: las barras del sistema se ocultan y reaparecen un momento con un deslizamiento. Si la barra de navegación vuelve a quedar visible (diálogo, teclado cerrado, pérdida del modo inmersivo), se oculta de nuevo a los ~1,5 s; mientras el teclado en pantalla está abierto Android la muestra y no se fuerza.
 
 ## Acceptance criteria
 1. `tests/android_esc.js` termina con OK en las tres vistas.
@@ -80,3 +80,4 @@ Ninguno. Decidido por el usuario (2026-12-18): terminales Zebra pero vale para c
 ## Revisions
 - 2026-12-18 — Creada.
 - 2026-12-18 — Aprobada por el usuario («Apruebo la spec»).
+- 2026-12-18 — El usuario pide que no se vea la barra inferior de Android (Atrás/Inicio/Apps): se vuelve a ocultar cada vez que reaparece. Bloqueo total solo vía MDM (fuera de alcance).

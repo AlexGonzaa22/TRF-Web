@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     private var backDownAt = 0L
     private var backLongHandled = false
     private var dialogOpen = false
+    private val rehideBars = Runnable { if (!dialogOpen) hideSystemBars() }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +59,7 @@ class MainActivity : Activity() {
             }
         }
         setContentView(webView)
+        keepBarsHidden()
         webView.requestFocus()
 
         val url = savedUrl()
@@ -91,6 +93,29 @@ class MainActivity : Activity() {
 
     private fun sendEsc() {
         webView.evaluateJavascript(ESC_JS, null)
+    }
+
+    // Whatever brings the navigation bar back (a dialog, the soft keyboard closing, an
+    // edge swipe that drops immersive mode), hide it again shortly after.
+    private fun keepBarsHidden() {
+        val decor = window.decorView
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            decor.setOnApplyWindowInsetsListener { v, insets ->
+                if (insets.isVisible(WindowInsets.Type.navigationBars()) && !insets.isVisible(WindowInsets.Type.ime())) {
+                    v.removeCallbacks(rehideBars)
+                    v.postDelayed(rehideBars, REHIDE_MS)
+                }
+                v.onApplyWindowInsets(insets)
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            decor.setOnSystemUiVisibilityChangeListener { visibility ->
+                if ((visibility and View.SYSTEM_UI_FLAG_HIDE_NAVIGATION) == 0) {
+                    decor.removeCallbacks(rehideBars)
+                    decor.postDelayed(rehideBars, REHIDE_MS)
+                }
+            }
+        }
     }
 
     private fun hideSystemBars() {
@@ -161,6 +186,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        hideSystemBars()
     }
 
     override fun onPause() {
@@ -171,6 +197,7 @@ class MainActivity : Activity() {
     companion object {
         private const val KEY_URL = "server_url"
         private const val LONG_PRESS_MS = 800L
+        private const val REHIDE_MS = 1500L
 
         // Same keydown the pages already map to {type:"key",name:"ESC"} (app.js, modern.js).
         // Checked against /, /modern and /modern2 by tests/android_esc.js.

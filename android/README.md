@@ -4,12 +4,14 @@ Una app que es solo un WebView a pantalla completa con TRF Web dentro. Sirve par
 
 ## Qué hace
 - La primera vez pide la dirección del servidor, por ejemplo `http://192.168.1.50:8000/modern`, y la guarda.
-- Pantalla completa sin barras del sistema y pantalla siempre encendida.
+- Pantalla completa sin barras del sistema y pantalla siempre encendida. Si la barra inferior (Atrás, Inicio, Apps) reaparece por un diálogo, el teclado o un gesto, la app la vuelve a ocultar en ~1,5 s.
 - **Atrás** (botón o gesto) envía **ESC** a la página, que es «volver» en el host.
 - **Mantener Atrás ~1 s** abre la pantalla para cambiar la dirección del servidor.
 - La tecla ESC física y el escáner (Zebra DataWedge en modo teclado) llegan a la página como teclas normales.
 - Si no conecta, muestra «Reintentar» o «Cambiar dirección».
 - Funciona en Android 7.0 o superior, en cualquier marca.
+
+**Límite de Android:** una app normal no puede impedir que la barra asome un momento al deslizar desde el borde inferior. Para bloquearla del todo hay que hacerlo desde el MDM: en Zebra con StageNow (UI Manager → ocultar la barra de navegación) o fijando la app en modo kiosco (Lock Task) como propietario del dispositivo.
 
 No incluye la cámara para escanear (con `http` el WebView no la permite) ni el modo kiosco.
 
