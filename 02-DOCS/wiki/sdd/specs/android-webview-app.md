@@ -7,12 +7,12 @@ timestamp: 2026-12-18T00:00:00Z
 topic: sdd
 slug: android-webview-app
 branch: claude/compassionate-allen-m8l9s0
-status: draft
+status: approved
 ---
 
 # Spec — App Android WebView para TRF Web
 
-> Slug: `android-webview-app` · Status: draft · Created: 2026-12-18
+> Slug: `android-webview-app` · Status: approved · Created: 2026-12-18
 
 ## Problem & why
 Los terminales abren TRF Web por `http` en la LAN. Chrome no instala la app (exige HTTPS), así que el `display: fullscreen` del manifest no se aplica. La pantalla completa la pide el código, y dentro de ella el navegador se queda la tecla ESC para salir. En el host, ESC es «volver a la pantalla anterior». Se probó tratar el origen como seguro (`chrome://flags`) y no funcionó. Un navegador kiosco sí funciona.
@@ -79,3 +79,4 @@ Ninguno. Decidido por el usuario (2026-12-18): terminales Zebra pero vale para c
 
 ## Revisions
 - 2026-12-18 — Creada.
+- 2026-12-18 — Aprobada por el usuario («Apruebo la spec»).
