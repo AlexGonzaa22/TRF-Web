@@ -26,7 +26,7 @@ Causa, sacada del log `--debug-io` del host real (2026-12-17): `/modern` enviaba
 - [x] La prueba falla con el código anterior. Prueba: `git stash` → envía `"000050"`.
 - [x] Velocity (`/`): Enter sobre el valor rellenado → solo ENTER; añadir «12» → `12`; campo vacío → `65464`. Prueba: Playwright con la pantalla real (2026-12-18).
 - [x] Velocity: la prueba falla con el código anterior. Prueba: `git stash` → envía `"000050"`.
-- [ ] Velocity validado contra el host real.
+- [x] Velocity validado contra el host real. Prueba: confirmación del usuario («probado en host real y funcionando», 2026-12-18).
 - [x] Validado contra el host real. Prueba: confirmación del usuario («Ya funciona», 2026-12-17).
 
 ## Evidence
@@ -37,6 +37,5 @@ Causa, sacada del log `--debug-io` del host real (2026-12-17): `/modern` enviaba
 - `node tests/parser_selftest.js` OK. `node --check` OK.
 
 ## Next
-- Validar la vista Velocity con el host real.
 - Validado con el host real.
 - Pendiente: un valor rellenado que se **edita o sustituye** (no solo ampliado) aún se envía entero. Antes hay que comprobar si el host acepta borrar con BACKSPACE (`\x7f`).
