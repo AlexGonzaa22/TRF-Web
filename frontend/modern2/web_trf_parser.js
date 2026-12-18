@@ -466,6 +466,17 @@
         if (!tokens.length) return false;
         var datas = tokens.filter(function (t) { return t.type === "data"; });
         if (datas.length < 2) return false;
+        // A real range row carries at least one title or cell token
+        // ("Desde:", "Al", "Ps", "Es", "Tr", "El", "Pr"). Rows of bare
+        // <dato> pairs ("       <   > <          >" in s_envsub) are NOT
+        // ranges — they are value pairs that render as record rows.
+        var hasRangeToken = tokens.some(function (t) {
+            if (t.type === "data") return false;
+            return rangeTextParts(t.value).some(function (p) {
+                return RANGE_TITLE_RE.test(p) || RANGE_CELL_RE.test(p);
+            });
+        });
+        if (!hasRangeToken) return false;
         return tokens.every(function (t) {
             if (t.type === "data") return true;
             // Trailing padding to 40 columns is an empty text token, not a label.
@@ -559,6 +570,10 @@
         // "<ubic>"): the first row is the labeled field, the rest stack as
         // its values. The group opens on the labeled row and grows while
         // continuation rows follow; a new labeled row closes it.
+        // A <dato> is a continuation value when it borrowed its label from
+        // the previous row (pair or standalone). A <dato> with its OWN label
+        // ("Articulo SGA:" + "<valor>" in s_articulos) is a standalone row,
+        // not a continuation — it renders as its own labeled row.
         function isBareCont(p) {
             return p.field.type === "data" && p.inherited;
         }
@@ -613,6 +628,16 @@
             // continuation group either, they render as record rows.
             var isRecordRow = allUnlabeled &&
                 pairs.some(function (p) { return p.field.type === "input"; });
+            // A standalone caption ("Codigo:") can label EITHER an input
+            // (s_usuari: "Login operario:" + "[input]" — the bare <dato>
+            // rows below are that input's continuation values and stack)
+            // OR a read-only <dato> (s_articulos: "Articulo SGA:" + "<valor>"
+            // — that <dato> IS its own labeled row, not a continuation).
+            // Only the data-field case opts out of bare-cont stacking.
+            var hasStandaloneLabel = pairs.some(function (p) {
+                return p.borrowKind === "standalone" && cleanLabel(p.label) &&
+                    p.field.type === "data";
+            });
             if (isRecordRow) {
                 var hasOwnInput = pairs.some(function (p) {
                     return p.field.type === "input" && !p.inherited;
@@ -630,7 +655,7 @@
                 // Every pair of the group carries its real row (flushGroup
                 // reads field.row off the head pair for dataset.row).
                 group.forEach(function (p) { p.field.row = r; });
-            } else if (pairs.every(isBareCont)) {
+            } else if (!hasStandaloneLabel && pairs.every(isBareCont)) {
                 // Continuation row: merge into the open group (or start a
                 // bare group when no labeled field precedes it).
                 if (!group.length) group = [];
@@ -648,6 +673,15 @@
                 var labeled = pairs.filter(function (p) { return cleanLabel(p.label); });
                 borrow = labeled.length ? cleanLabel(labeled[labeled.length - 1].label) : "";
                 borrowKind = borrow ? "pair" : "";
+            } else if (pairs.some(function (p) {
+                // An input that consumed an inherited standalone label
+                // ("Login operario:" + "[input]" in s_usuari) has USED that
+                // caption: the bare <dato> rows below are its continuation
+                // values, so the borrow chain downgrades to "pair" for them.
+                return p.field.type === "input" && p.inherited &&
+                    p.borrowKind === "standalone" && cleanLabel(p.label);
+            })) {
+                borrowKind = "pair";
             }
             // else: keep borrow alive for the next row
         }
