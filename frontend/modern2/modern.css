@@ -197,6 +197,61 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-pair.is-inline > .m-pair-line { grid-row: 1; grid-column: 2; }
 .m-pair.is-inline > .m-suffix { grid-row: 1; grid-column: 2; justify-self: start; }
 .m-pair.is-inline .m-pair-line { width: 100%; }
+/* D/H range rows ("Zona D[ ] / H[ ]"): the main label lives on the first
+   pair; the second pair carries only a sub-label ("H") and must NOT stack
+   under the first — it stays on the same visual row, label excluded. */
+.m-row > .m-pair:not(.is-inline):not(.is-continuation) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex: 0 1 auto;
+}
+.m-row > .m-pair:not(.is-inline):not(.is-continuation) > .m-sub {
+    align-self: center;
+    flex: 0 0 auto;
+}
+.m-row > .m-pair:not(.is-inline):not(.is-continuation) > .m-pair-line {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+/* A row that carries D/H sub-labels never wraps: label + D-field + H-field
+   stay on ONE line (the host prints them that way on 40 columns). */
+.m-row:has(> .m-pair > .m-sub),
+.m-row.m-group-row:has(.m-sub) {
+    flex-wrap: nowrap;
+    align-items: center;
+}
+.m-row:has(> .m-pair > .m-sub) > .m-pair.is-inline,
+.m-row.m-group-row:has(.m-sub) > .m-label,
+.m-row.m-group-row:has(.m-sub) > .m-sub {
+    flex: 0 0 auto;
+}
+.m-row:has(> .m-pair > .m-sub) > .m-pair:not(.is-inline):not(.is-continuation),
+.m-row.m-group-row:has(.m-sub) > .m-pair-line {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.m-row.m-group-row:has(.m-sub) > .m-pair-line > .m-pair {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+}
+/* Inside a group row, sibling inputs (the "H" field in s_invent, the second
+   field in s_envint "Envase [ ]-[ ]") stay inline: sub-label + input on one
+   line, no stacking, no extra grow. */
+.m-row.m-group-row > .m-pair-line > .m-pair-line-sib {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+.m-row.m-group-row > .m-pair-line > .m-pair-line-sib > .m-input {
+    flex: 0 0 auto;
+    width: calc(var(--chars, 10) * 1ch + 24px);
+}
 /* Narrow screens (<320px, e.g. very old phones): the label may wrap to its
    own line above the field. At the 380x844 target the inline layout fits. */
 @media (max-width: 320px) {
@@ -262,19 +317,21 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-sn-btn.is-no { border-color: #c0564f; color: #c0564f; }
 .m-sn-btn:active { transform: scale(.97); }
 
-/* Group row with a head label ("Envase [   ]-[          ]"): label beside
-   the inputs, same visual row — one template row, one display row. */
+/* Group row with a head label ("Envase [   ]-[          ]", "Pasillo D[ ] / H[ ]"):
+   label + sub + all inputs on ONE flex line — one template row, one display row.
+   (The old grid rule here fought the flex D/H rules above; flex-only now.) */
 .m-row.m-group-row:has(> .m-label) {
-    display: grid;
-    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    display: flex;
+    flex-wrap: nowrap;
     align-items: center;
-    column-gap: 10px;
+    gap: 8px;
 }
-.m-row.m-group-row:has(> .m-label) > .m-label { grid-row: 1; grid-column: 1; align-self: center; }
-.m-row.m-group-row:has(> .m-label) > .m-pair-line { grid-row: 1; grid-column: 2; }
-.m-row.m-group-row:has(> .m-label) > .m-group-values { grid-row: 2; grid-column: 1 / -1; }
+.m-row.m-group-row:has(> .m-label) > .m-label { flex: 0 0 auto; align-self: center; }
+.m-row.m-group-row:has(> .m-label) > .m-sub { flex: 0 0 auto; align-self: center; }
+.m-row.m-group-row:has(> .m-label) > .m-pair-line { flex: 1 1 auto; min-width: 0; }
+.m-row.m-group-row:has(> .m-label) > .m-group-values { flex-basis: 100%; }
 @media (max-width: 320px) {
-    .m-row.m-group-row:has(> .m-label) { display: flex; flex-direction: column; align-items: stretch; }
+    .m-row.m-group-row:has(> .m-label) { flex-wrap: wrap; }
 }
 
 /* Continuation value: a bare <dato> under its labeled pair (Proveedor code+name) */

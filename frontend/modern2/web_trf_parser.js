@@ -583,12 +583,20 @@
                 var grp = el("div", "m-row m-group-row");
                 grp.dataset.row = String(Number(head.field.row || 0));
                 if (head.label) grp.appendChild(el("span", "m-label", head.label));
+                if (head.sub) grp.appendChild(el("span", "m-sub", head.sub));
                 var gline = el("div", "m-pair-line");
                 var ginput = createInput(head.field, Number(head.field.row || 0), head.label, ctx);
                 gline.appendChild(ginput);
                 inputs.slice(1).forEach(function (pair) {
-                    // Unlabeled sibling input on the same row ("-[          ]").
-                    gline.appendChild(createPair(pair, Number(head.field.row || 0), ctx));
+                    // Unlabeled sibling input on the same row ("-[          ]"
+                    // in s_envint, "H[   ]" in s_invent). Render inline: the
+                    // sub-label goes BEFORE the input, both on one line — no
+                    // createPair() wrapper (it would stack sub over input and
+                    // force flex-grow).
+                    var sib = el("span", "m-pair-line m-pair-line-sib");
+                    if (pair.sub) sib.appendChild(el("span", "m-sub", pair.sub));
+                    sib.appendChild(createInput(pair.field, Number(head.field.row || 0), pair.label, ctx));
+                    gline.appendChild(sib);
                 });
                 grp.appendChild(gline);
                 if (conts.length) {
