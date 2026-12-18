@@ -556,6 +556,18 @@
             var inputs = group.filter(function (p) { return p.field.type === "input"; });
             var head = inputs[0];
             var conts = group.filter(function (p) { return p.field.type === "data"; });
+            // ONE TEMPLATE ROW → ONE DISPLAY ROW, always. A buffered group
+            // with no continuation values and a single input is just a plain
+            // labeled row ("Numero  [     ]"): render it directly instead of
+            // the group fallback (which invented its own row indices).
+            if (!conts.length && inputs.length === 1) {
+                var row = el("div", "m-row");
+                row.dataset.row = String(Number(head.field.row || 0));
+                row.appendChild(createPair(head, Number(head.field.row || 0), ctx));
+                card.appendChild(row);
+                group = [];
+                return;
+            }
             if (head && (conts.length || inputs.length > 1)) {
                 // Labeled field + extra fields/values → ONE row. A row can
                 // hold SEVERAL inputs ("Envase [   ]-[          ]" in
@@ -589,8 +601,8 @@
             } else {
                 group.forEach(function (pair, i) {
                     var r = el("div", "m-row");
-                    r.dataset.row = String(i);
-                    r.appendChild(createPair(pair, i, ctx));
+                    r.dataset.row = String(Number(pair.field.row || i));
+                    r.appendChild(createPair(pair, Number(pair.field.row || i), ctx));
                     card.appendChild(r);
                 });
             }
