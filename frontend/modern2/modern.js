@@ -355,9 +355,12 @@
         closeSheet();
         if (latestSnapshot) render(latestSnapshot);
     });
-    $("legacy-link").addEventListener("click", function (event) {
-        event.preventDefault();
-        location.href = "/" + location.search;
+    // View switches keep ?token/?raw; the per-tab session ID keeps the same Telnet session.
+    document.querySelectorAll("#settings a.m-row-btn[href]").forEach(function (link) {
+        link.addEventListener("click", function (event) {
+            event.preventDefault();
+            location.href = link.getAttribute("href") + location.search;
+        });
     });
 
     function copyScreen() {
