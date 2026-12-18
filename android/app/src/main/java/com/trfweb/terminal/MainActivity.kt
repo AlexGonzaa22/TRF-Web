@@ -24,8 +24,8 @@ import android.widget.EditText
  * Full-screen WebView kiosk for TRF Web.
  *
  * - Loads the saved server URL (asked on first start).
- * - Back key/gesture sends ESC to the page (host "back"); hold Back ~1 s to change the URL.
- * - A hardware ESC key reaches the page as a normal key event.
+ * - Back key/gesture and the hardware ESC key send ESC to the page (host "back");
+ *   hold either ~1 s to change the URL.
  * - Physical scanners in keyboard-wedge mode (Zebra DataWedge keystroke output) type into the page.
  */
 class MainActivity : Activity() {
@@ -71,9 +71,10 @@ class MainActivity : Activity() {
         if (hasFocus) hideSystemBars()
     }
 
-    // Back is intercepted before the WebView sees it: short press = ESC, long press = settings.
+    // Back and the hardware ESC key are intercepted before the WebView sees them:
+    // short press = ESC to the host (sent on release), long press = change the server URL.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
+        if (!isBackOrEsc(event.keyCode)) return super.dispatchKeyEvent(event)
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
                 if (event.repeatCount == 0) {
@@ -90,6 +91,9 @@ class MainActivity : Activity() {
         }
         return true
     }
+
+    private fun isBackOrEsc(keyCode: Int) =
+        keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE
 
     private fun sendEsc() {
         webView.evaluateJavascript(ESC_JS, null)
@@ -158,9 +162,9 @@ class MainActivity : Activity() {
                     webView.loadUrl(url)
                 }
             }
-            // Swallow Back: a long press opens this dialog with the key still held, and its
+            // Swallow Back/ESC: a long press opens this dialog with the key still held, and its
             // release would otherwise cancel it at once. "Cancelar" closes it.
-            .setOnKeyListener { _, keyCode, _ -> keyCode == KeyEvent.KEYCODE_BACK }
+            .setOnKeyListener { _, keyCode, _ -> isBackOrEsc(keyCode) }
             .setOnDismissListener {
                 dialogOpen = false
                 hideSystemBars()
