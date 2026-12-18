@@ -36,6 +36,10 @@ ENTER (equivalente a "confirmar pantalla"). Icono grande ≥48px.
 **Criterio de aceptación:** tocar ⏭ 3 veces recorre Numero → Fecha recep →
 S.Alb.Numero en s_entsel; la 4ª envía ENTER al host (visible en log del
 fakehost).
+**Verificado:** foco recorre 0/9 → 6/14 → 7/14 y el 4to tap envía ENTER
+(log fakehost `'\r'`). Detalle técnico: `document.activeElement` es el botón
+al hacer click (el tap quita el foco del input), así que se rastrea el
+último campo con un listener `focusin` en `root`.
 
 ### N3. Swipe entre pantallas = teclas del host ⏸️
 **Problema:** volver/salir exige alcanzar el botón ESC o la keybar.
