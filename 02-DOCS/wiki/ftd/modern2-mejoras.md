@@ -27,27 +27,25 @@ editables si no hay cursor del host). Solo scroll vertical, sin mover focus
 **Criterio de aceptación:** con s_invent (7 filas + header), al abrir la
 pantalla el campo "Almacen" queda centrado verticalmente visible.
 
-### N2. Botón "Siguiente campo" en la keybar ✅ (2026-12-18)
-**Problema:** con guantes, saltar de campo a campo exige acertar el campo
-pequeño con el dedo. El flujo RF clásico es teclear → siguiente campo.
-**Desarrollo:** tecla `SIGUIENTE` (⏭) en la keybar que enfoca el siguiente
-`input.m-input` en orden de `data-row`/`data-col`; al llegar al final, envía
-ENTER (equivalente a "confirmar pantalla"). Icono grande ≥48px.
-**Criterio de aceptación:** tocar ⏭ 3 veces recorre Numero → Fecha recep →
-S.Alb.Numero en s_entsel; la 4ª envía ENTER al host (visible en log del
-fakehost).
-**Verificado:** foco recorre 0/9 → 6/14 → 7/14 y el 4to tap envía ENTER
-(log fakehost `'\r'`). Detalle técnico: `document.activeElement` es el botón
-al hacer click (el tap quita el foco del input), así que se rastrea el
-último campo con un listener `focusin` en `root`.
+### N2. Botón "Siguiente campo" — RECHAZADO por el usuario (2026-12-18)
+El operador aclaró que **el botón "siguiente campo" es el ENTER**: en el TRF
+la tecla ENTER ya cumple ese rol (el host avanza de campo). No hace falta
+mecanismo local de saltar campos. Se eliminó el botón ⏭ de la keybar.
+**Decisión:** el flujo de campos lo controla el host vía ENTER; la web solo
+reenvía la pulsación.
 
-### N3. Swipe entre pantallas = teclas del host ⏸️
+### N3. Swipe entre pantallas = teclas del host ✅ (2026-12-18)
 **Problema:** volver/salir exige alcanzar el botón ESC o la keybar.
-**Desarrollo:** gesture horizontal (swipe right→left) mapeable a ESC y
-left→right a ENTER/F3, configurable en Ajustes (default ON, umbral 80px,
-solo en `.m-body`, excluyendo inputs y listas para no pelear con el scroll).
-**Criterio de aceptación:** swipe en zona vacía del formulario dispara ESC
-(sin selects de texto); swipe sobre un input NO dispara.
+**Desarrollo:** gesture horizontal (swipe) mapeado a teclas del host: swipe
+derecha→izquierda = ENTER (aceptar), izquierda→derecha = ESC (volver).
+Configurable en Ajustes (default ON, persistido). Solo se activa en zonas
+vacías del `.m-body` (nunca sobre inputs, listas, tiles o botones), umbral
+80px y movimiento mayormente horizontal. Las teclas de función del TRF son
+internas del host: la web solo reenvía la pulsación, nunca las interpreta.
+**Criterio de aceptación:** swipe en zona vacía dispara la tecla (log del
+fakehost); swipe sobre un input NO dispara.
+**Verificado:** swipe izq → `\r` (ENTER), swipe der → `^` (ESC) en el log del
+fakehost; swipe corto (<80px) no envía nada. Toggle `opt-swipe` en Ajustes.
 
 ### N4. Historial de pantallas (breadcrumb) ⏸️
 **Problema:** en menús profundos (Principal → Entradas → Recepción → línea)
@@ -59,14 +57,8 @@ la ruta actual. Mobile-first: máximo 3 peldaños con ellipsis.
 **Criterio de aceptación:** tras entrar Recepción desde el menú, la ruta
 muestra "Menú › Entradas › Recepción".
 
-### N5. Doble tap en `<dato>` para copiar/escanear referencia ⏸️
-**Problema:** los valores de solo lectura (referencia, descripción) son
-datos útiles; copiarlos a mano con guantes es imposible.
-**Desarrollo:** tap largo (>500ms) sobre un `.m-value` abre un mini-sheet con
-"Copiar" (Clipboard API) y, si aplica, "Buscar en el host". Sin selectores
-de texto nativos (incompatibles con guantes).
-**Criterio de aceptación:** tap largo en descripción de s_entdes → sheet con
-Copiar; pegar en otra app funciona.
+### N5. Doble tap en `<dato>` para copiar/escanear referencia — RECHAZADO (2026-12-18)
+El usuario indica que no hace falta. Eliminado del backlog.
 
 ---
 
@@ -138,33 +130,14 @@ backend cada 15s para que el móvil no duerma el socket.
 **Criterio de aceptación:** matar el fakehost → en <2s aparece estado
 reconnecting + vibración; revivirlo → reconecta solo.
 
-### F3. Macros de teclas por plantilla ⏸️
-**Problema:** algunas pantallas repiten secuencias (F5-Refresc, F3-Salir) que
-el operador pulsa mucho.
-**Desarrollo:** el footer del host ya pinta las teclas y se renderizan como
-botones; añadir "favoritos": tap largo en un botón de footer lo fija en la
-keybar (localStorage por plantilla, clave = primera línea del screen).
-**Criterio de aceptación:** fijar F5 en s_gs1data → aparece junto a Aceptar;
-cambiar de plantilla no arrastra el favorito.
+### F3. Macros de teclas por plantilla — RECHAZADO (2026-12-18)
+El usuario indica que no hace falta. Eliminado del backlog.
 
-### F4. Confirmación táctil antes de acciones irreversibles ⏸️
-**Problema:** "Confirmar: [S]" con guantes puede pulsarse por error; el host
-no tiene undo.
-**Desarrollo:** para campos con label `Confirmar`/`Validar` y S/N, require
-confirmación: el primer tap selecciona (borde + label "¿Seguro?"), el
-segundo confirma en <2s; si pasa el tiempo, se deselecciona. Solo en S/N y
-Confirmar — el resto de campos no se bloquea (flujo rápido intacto).
-**Criterio de aceptación:** doble tap necesario en `Confirmar: [ ]` de
-s_entsel; single tap en cualquier otro campo entra directo.
+### F4. Confirmación táctil antes de acciones irreversibles — RECHAZADO (2026-12-18)
+El usuario indica que no hace falta. Eliminado del backlog.
 
-### F5. Historial de escaneos (últimos 10) ⏸️
-**Problema:** escanear el mismo código dos veces seguidas (doble lectura del
-láser/cámara) duplica la entrada en el host.
-**Desarrollo:** en `deliverScan`, si el mismo código llegó en los últimos 5s,
-mostrar toast "Código repetido" y NO reenviar (configurable). Guardar los 10
-últimos códigos en memoria (no localStorage — datos del negocio).
-**Criterio de aceptación:** dos scans del mismo EAN en <5s → segundo no se
-envía (log del fakehost lo confirma).
+### F5. Historial de escaneos (últimos 10) — RECHAZADO (2026-12-18)
+El usuario indica que no hace falta. Eliminado del backlog.
 
 ### F6. Batería/luz: brillo y wakelock ya existen → modo lectura ⏸️
 **Problema:** con luz baja el fondo oscuro puro cansa; no hay control de
@@ -180,12 +153,13 @@ persiste entre sesiones.
 
 ## Orden propuesto de implementación
 
-1. C1 (tema sol) — independiente, alto valor inmediato.
-2. N2 (siguiente campo) — navegación核心 con guantes.
+1. ~~C1 (tema sol)~~ ✅ hecho.
+2. ~~N2 (siguiente campo)~~ — rechazado: el ENTER ya es el siguiente campo.
 3. F1 (inputmode por formato) — completar el parcial.
 4. C4 (audit 48px) — calidad de base, script reutilizable.
 5. F2 (keepalive + reconexión visible).
-6. N1/N3/N4/N5, C2/C3, F3/F4/F5/F6 según feedback del operador real.
+6. ~~N3 (swipe)~~ ✅ hecho.
+7. N1/N4, C2/C3, F6 según feedback del operador real.
 
 ## Convenciones de este documento
 
