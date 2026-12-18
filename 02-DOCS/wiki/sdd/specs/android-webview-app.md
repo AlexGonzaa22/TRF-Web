@@ -68,6 +68,7 @@ La misma interfaz TRF Web (`/`, `/modern` o `/modern2`, según la URL guardada),
 1. `tests/android_esc.js` termina con OK en las tres vistas.
 2. El workflow genera `TerminalRF-apk` sin errores.
 3. En un terminal real: Atrás y ESC = volver en el host; mantener Atrás abre el cambio de URL; el escáner escribe y envía; no se ven barras.
+4. Barra inferior, en un terminal real (Android 11+ y, si hay, uno anterior): tras cerrar el diálogo de URL, tras cerrar el teclado en pantalla, tras deslizar desde el borde y al volver desde Inicio, la barra desaparece en ≤ 2 s; con el teclado abierto no se fuerza.
 
 ## Points to clarify
 Ninguno. Decidido por el usuario (2026-12-18): terminales Zebra pero vale para cualquiera; Atrás envía ESC; solo escáner físico.
