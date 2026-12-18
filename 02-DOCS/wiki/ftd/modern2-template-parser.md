@@ -34,6 +34,13 @@ Filas `Desde:Al< > Ps< > Es< >` / `Hasta:…` / `Tr< > El< > Pr< >` → bloque `
 ### 6. Barrido de las 62 plantillas
 `render_template.py` sobre todo el corpus: 62/62 renderizan sin errores de página. `tests/analyze_templates.js` da el shape estructural. Triage por forma (forms / bare-groups / rangos / S-N / listas / terminal-crudo).
 
+### 7. Una fila de plantilla = una fila web (2026-12-18)
+Petición del usuario: cada fila de la plantilla se ve como una fila en la web, y los campos de una misma fila muestran su tamaño distinto. Sustituye la etapa 2: se eliminan `flushGroup`/`createGroupRow`/`createBareGroup`. Los `<dato>` de continuación quedan cada uno en su propia fila, sin etiqueta. `.m-row` ya no hace wrap. Cada par crece según `field.visualWidth`. `[input]` y `.m-value` tienen ancho `--chars`·1ch, y el `<dato>` lleva una línea punteada que marca su tamaño.
+- [x] s_sepmer: 10 filas de host → 10 filas web; `Destino [3][10]` → inputs de 62px/141px.
+- [x] s_ubcfiltros, s_entlin.v6, s_usuari, s_envint: una fila web por fila de host (DOM `.m-form > *` con `data-row`).
+- [x] `analyze_templates.js` 62/62 y `parser_selftest` OK.
+- [ ] Validación de Alex en el host real.
+
 ## Shape de render por tipo de pantalla (classify sin prefijos)
 | Contenido | Render |
 |---|---|
