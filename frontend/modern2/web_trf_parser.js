@@ -179,6 +179,26 @@
         return false;
     }
 
+    // Read-only screens still carry data worth showing: a "Codigo:" caption
+    // followed by a <dato> (s_pass_camb "Antiguo Password:" + "<...>") is a
+    // label/value form even though no [input] exists. classify() routes these
+    // to the form renderer so every field of every line is parsed — a lone
+    // bare <dato> with no caption (s_checkterminal) stays a terminal screen.
+    function hasLabeledData(rows, from, to) {
+        for (var r = from; r <= to; r++) {
+            var line = String(rowText(rows, r) || "").trim();
+            if (!line || /^[-=_*]{4,}$/.test(line)) continue;
+            // A caption line ("...:") labels the next row's field.
+            if (/:$/.test(line) && line.length <= 30) {
+                var next = String(rowText(rows, r + 1) || "").trim();
+                if (/<[^>]*>/.test(next) && tokenize(next).some(function (t) {
+                    return t.type === "data";
+                })) return true;
+            }
+        }
+        return false;
+    }
+
     function lastRow(rows) {
         var n = rows.length - 1;
         while (n > 0 && !String(rows[n] || "").trim()) n--;
@@ -196,6 +216,7 @@
         var before = String(rows[cRow] || "").slice(0, cursor && cursor.length > 1 ? Number(cursor[1]) : undefined);
         if (PROMPT_RE.test(before)) return "prompt";
         if (hasFields(rows, 0, BODY_LAST)) return "form";
+        if (hasLabeledData(rows, 0, BODY_LAST)) return "form";
         if (isMenuScreen(rows)) return "menu";
         return "terminal";
     }
