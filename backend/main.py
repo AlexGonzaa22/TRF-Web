@@ -374,6 +374,15 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="RF Web Bridge", lifespan=lifespan)
 
 
+@app.middleware("http")
+async def revalidate_assets(request, call_next):
+    # No fingerprinted assets: without this, browsers reuse old HTML/JS for hours
+    # after a git pull. no-cache = always revalidate (cheap 304 via ETag).
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
 @app.get("/modern")
 async def modern_page():
     return FileResponse(MODERN_DIR / "modern.html")

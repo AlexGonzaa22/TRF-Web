@@ -246,7 +246,7 @@ Use the Python version installed on the machine in place of `3.12` if different.
 - Useful flags include `--host`, `--port`, `--listen-host`, `--listen-port`, `--telnet-user`, `--telnet-pass`, `--reconnect-grace`, `--token`, `--debug`, and `--debug-io`. Environment equivalents are defined near the top of `backend/main.py` and in its argument help.
 - `--debug` includes terminal snapshots; `--debug-io` focuses on host/Telnet traffic and session lifecycle. Session IDs appear in lifecycle diagnostics; credential values do not.
 - The app assumes a VT/ANSI-compatible byte stream. `pyte` does not decode IBM 5250 data streams; that would require a different terminal backend.
-- Static files are served directly by FastAPI `StaticFiles`; there is no asset fingerprinting/cache-busting build pipeline. After frontend edits, reload the page with browser cache disabled or perform a hard refresh if an older asset appears.
+- Static files are served directly by FastAPI `StaticFiles`; there is no asset fingerprinting/cache-busting build pipeline. An HTTP middleware in `backend/main.py` sets `Cache-Control: no-cache` on every response, so browsers revalidate (304 via ETag) and pick up frontend edits on a normal reload; a browser that cached a page before this header existed still needs one hard refresh.
 - For use outside a trusted LAN, the README recommends TLS via a reverse proxy and configuring `RF_ACCESS_TOKEN`; avoid exposing plain Telnet or credentials to untrusted networks.
 
 ## Safe-edit conventions and gotchas
