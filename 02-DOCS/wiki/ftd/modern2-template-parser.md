@@ -45,6 +45,8 @@ Filas `Desde:Al< > Ps< > Es< >` / `Hasta:…` / `Tr< > El< > Pr< >` → bloque `
 
 ## Reglas de parseo activas
 - Préstamo de etiquetas con `borrowKind`: "standalone" (línea `Codigo:` etiqueta el campo siguiente — se muestra la etiqueta) vs "pair"/continuación (`<dato>` desnudo bajo campo etiquetado — se apila el valor, se oculta la etiqueta).
+- **Un standalone que etiqueta un `<dato>` es fila propia** (s_articulos: `Articulo SGA:` + `<valor>` → fila etiquetada, NO continuación). **Un standalone que etiqueta un `[input]` degrada su borrowKind a "pair"** para las filas siguientes (s_usuari: `Login operario:` + `[input]` + `<dato>`×2 → los `<dato>` se apilan como bare-group). La degradación ocurre cuando la fila procesada es un input heredado de standalone (lo consumió).
+- `isRangeRow` exige ≥1 token de título/celda real (Desde/Hasta/Al/Ps/Es/Tr/El/Pr) además de ≥2 `<dato>` — filas de pares desnudos (`<   > <          >` en s_envsub) NO son rangos, son valores.
 - `(S/N)` en etiqueta + campo ancho ≤2 → botones S/N (`createSNControl`); el toque envía S/N al host.
 - `-` suelto entre campos es separador (`PUNCT_LABEL_RE`), no etiqueta.
 - Sub-etiquetas D/H (`Zona D[ ] / H[ ]`) → `splitSubLabel`, también con etiqueta heredada (s_ubcfiltros).
