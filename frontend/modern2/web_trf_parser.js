@@ -315,7 +315,6 @@
 
     function createPair(pair, rowIndex, ctx) {
         var box = el("div", "m-pair");
-        box.style.setProperty("--chars", String(pair.field.width)); // .m-value width
         // A label borrowed from a standalone "Codigo:" line IS the field's
         // label; a label borrowed from the previous pair is a continuation
         // (Proveedor code + name) shown as a secondary value instead.
@@ -354,8 +353,60 @@
         }
         if (pair.suffix) line.appendChild(el("span", "m-suffix", pair.suffix));
         box.appendChild(line);
-        box.style.flexGrow = String(pair.field.visualWidth);
+        box.style.flexGrow = String(Math.max(4, pair.field.width));
         return box;
+    }
+
+    // A multi-row continuation group: "Referencia[13]" followed by several
+    // bare <dato> rows. Instead of one "—" pair per row, the group renders
+    // as a single card row: the labeled input on the left, its values stacked
+    // on the right (empty rows stay as "—" to keep the layout stable when
+    // the host fills them in).
+    function createGroupRow(group, rowIndex, ctx) {
+        var row = el("div", "m-row m-group-row");
+        row.dataset.row = String(rowIndex);
+        var head = null; // the labeled field that heads the group
+        var conts = [];
+        group.forEach(function (pair) {
+            if (!head && pair.field.type === "input") head = pair;
+            else conts.push(pair);
+        });
+        if (!head) head = group[0];
+        var box = el("div", "m-pair" + (head.label ? "" : " is-bare"));
+        if (head.label) box.appendChild(el("span", "m-label", head.label));
+        var line = el("div", "m-pair-line");
+        var input = createInput(head.field, rowIndex, head.label, ctx);
+        line.appendChild(input);
+        if (ctx.onScan) {
+            var scan = el("button", "m-scan-btn");
+            scan.type = "button";
+            scan.title = "Escanear con la cámara";
+            scan.setAttribute("aria-label", "Escanear " + (head.label || "código"));
+            scan.innerHTML = ICON_SCAN;
+            scan.addEventListener("click", function () { ctx.onScan(input); });
+            line.appendChild(scan);
+        }
+        box.appendChild(line);
+        row.appendChild(box);
+        var values = el("div", "m-group-values");
+        conts.forEach(function (pair) {
+            values.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+        });
+        row.appendChild(values);
+        return row;
+    }
+
+    // A run of bare <dato> rows with no labeled field above (s_saleje rows
+    // 3-5): render as one value block instead of separate "—" rows.
+    function createBareGroup(conts, rowIndex) {
+        var row = el("div", "m-row m-bare-group");
+        row.dataset.row = String(rowIndex);
+        var values = el("div", "m-group-values");
+        conts.forEach(function (pair) {
+            values.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+        });
+        row.appendChild(values);
+        return row;
     }
 
     // One cell of a label-less record row ("   :<dato>[input]" in s_entlin):
@@ -363,7 +414,6 @@
     // side with their own width, as the terminal lays them out.
     function createRecordCell(pair, rowIndex, ctx) {
         var box = el("div", "m-pair m-record-cell");
-        box.style.setProperty("--chars", String(pair.field.width));
         if (pair.field.type === "data") {
             box.appendChild(el("div", "m-value", pair.field.value.trim() || "—"));
             box.classList.add("is-data");
@@ -380,7 +430,7 @@
                 box.appendChild(scan);
             }
         }
-        box.style.flexGrow = String(pair.field.visualWidth);
+        box.style.flexGrow = String(Math.max(4, pair.field.width));
         return box;
     }
 
@@ -490,16 +540,75 @@
 
     function renderForm(body, rows, ctx) {
         var card = el("section", "m-card m-form");
-        // One host row = one web row (fields keep their terminal widths).
         // Label borrowing: an unlabeled field ("[...] / <...>") takes the
         // label of the previous text row. Two shapes exist in WMB layouts:
         //   "Codigo:" on its own line, field on the next row  → standalone:
         //     the label IS the field's label ("Login operario" + input)
         //   "Referencia[13]" + bare "<dato>" rows below      → pair:
-        //     each <dato> row renders as its own continuation row
+        //     continuation values stacked in ONE group row
         // A separator or plain-text row resets the chain.
         var borrow = "";
         var borrowKind = "";
+        var group = []; // pending continuation group: labeled field + <dato> rows
+
+        function flushGroup() {
+            if (!group.length) return;
+            var inputs = group.filter(function (p) { return p.field.type === "input"; });
+            var head = inputs[0];
+            var conts = group.filter(function (p) { return p.field.type === "data"; });
+            if (head && (conts.length || inputs.length > 1)) {
+                // Labeled field + extra fields/values → ONE row. A row can
+                // hold SEVERAL inputs ("Envase [   ]-[          ]" in
+                // s_envint: tipo + envase) — every input renders, they are
+                // real fields, not continuations. Only bare <dato> pairs
+                // stack as continuation values.
+                var grp = el("div", "m-row m-group-row");
+                grp.dataset.row = String(Number(head.field.row || 0));
+                var gbox = el("div", "m-pair");
+                if (head.label) gbox.appendChild(el("span", "m-label", head.label));
+                var gline = el("div", "m-pair-line");
+                var ginput = createInput(head.field, Number(head.field.row || 0), head.label, ctx);
+                gline.appendChild(ginput);
+                inputs.slice(1).forEach(function (pair) {
+                    // Unlabeled sibling input on the same row ("-[          ]").
+                    gline.appendChild(createPair(pair, Number(head.field.row || 0), ctx));
+                });
+                gbox.appendChild(gline);
+                grp.appendChild(gbox);
+                if (conts.length) {
+                    var gvals = el("div", "m-group-values");
+                    conts.forEach(function (pair) {
+                        gvals.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+                    });
+                    grp.appendChild(gvals);
+                }
+                card.appendChild(grp);
+            } else if (conts.length) {
+                // Bare <dato> run without a labeled field: one value block.
+                card.appendChild(createBareGroup(conts, Number(conts[0].field.row || 0)));
+            } else {
+                group.forEach(function (pair, i) {
+                    var r = el("div", "m-row");
+                    r.dataset.row = String(i);
+                    r.appendChild(createPair(pair, i, ctx));
+                    card.appendChild(r);
+                });
+            }
+            group = [];
+        }
+
+        // A run of bare continuation rows ("Referencia[13]" + "<desc>" +
+        // "<ubic>"): the first row is the labeled field, the rest stack as
+        // its values. The group opens on the labeled row and grows while
+        // continuation rows follow; a new labeled row closes it.
+        // A <dato> is a continuation value when it borrowed its label from
+        // the previous row (pair or standalone). A <dato> with its OWN label
+        // ("Articulo SGA:" + "<valor>" in s_articulos) is a standalone row,
+        // not a continuation — it renders as its own labeled row.
+        function isBareCont(p) {
+            return p.field.type === "data" && p.inherited;
+        }
+
         // modern2: prefix-less screens put content on row 0 too (e.g. the
         // order number of s_entsel.v1 sits on the very first row).
         for (var r = 0; r <= BODY_LAST; r++) {
@@ -507,6 +616,7 @@
             var trimmed = line.trim();
             if (!trimmed) continue;
             if (/^[-=_*]{4,}$/.test(trimmed)) {
+                flushGroup();
                 card.appendChild(el("hr", "m-sep"));
                 borrow = ""; borrowKind = ""; // separator resets the label chain
                 continue;
@@ -515,11 +625,13 @@
             var pairs = pairRow(lineTokens, borrow, borrowKind);
             // Range grid rows (readonly Al/Ps/Es cells) bypass pairs entirely.
             if (isRangeRow(lineTokens)) {
+                flushGroup();
                 card.appendChild(createRangeBlock(lineTokens));
                 borrow = ""; borrowKind = "";
                 continue;
             }
             if (!pairs.length) {
+                flushGroup();
                 // "Codigo:" / "Login operario :" — a short line ending in a
                 // colon labels the next field row instead of standing alone.
                 if (/:\s*$/.test(trimmed) && trimmed.length <= 30) {
@@ -531,18 +643,62 @@
                 borrow = ""; borrowKind = "";
                 continue;
             }
-            // Label-less field pairs ("   :<dato>[input]" in s_entlin): the
-            // host prints no caption, so value + input sit side by side.
-            var isRecordRow = pairs.every(function (p) {
-                return !p.label && !p.sub && !p.suffix;
-            }) && pairs.some(function (p) { return p.field.type === "input"; });
+            // A labeled field row starts a continuation group; bare <dato>
+            // rows that follow join it instead of rendering lone "—" pairs.
+            var headInput = pairs.filter(function (p) { return p.field.type === "input" && !p.inherited; })[0];
             var hasOwnText = pairs.some(function (p) { return !p.inherited && cleanLabel(p.label); });
-            var row = el("div", isRecordRow ? "m-row m-record" : "m-row");
-            row.dataset.row = String(r);
-            pairs.forEach(function (pair) {
-                row.appendChild(isRecordRow ? createRecordCell(pair, r, ctx) : createPair(pair, r, ctx));
+            // Label-less field pairs ("   :<dato>[input]" in s_entlin): the
+            // host prints no caption, so value + input sit side by side in
+            // ONE row. These rows never join a continuation group, and an
+            // already-open group must NOT swallow their data cells (that
+            // turned the group's input into a phantom "—" row).
+            var allUnlabeled = pairs.every(function (p) {
+                return !p.label && !p.sub && !p.suffix;
             });
-            card.appendChild(row);
+            // Label-less rows are not group heads: they never join a
+            // continuation group either, they render as record rows.
+            var isRecordRow = allUnlabeled &&
+                pairs.some(function (p) { return p.field.type === "input"; });
+            // A standalone caption ("Codigo:") can label EITHER an input
+            // (s_usuari: "Login operario:" + "[input]" — the bare <dato>
+            // rows below are that input's continuation values and stack)
+            // OR a read-only <dato> (s_articulos: "Articulo SGA:" + "<valor>"
+            // — that <dato> IS its own labeled row, not a continuation).
+            // Only the data-field case opts out of bare-cont stacking.
+            var hasStandaloneLabel = pairs.some(function (p) {
+                return p.borrowKind === "standalone" && cleanLabel(p.label) &&
+                    p.field.type === "data";
+            });
+            if (isRecordRow) {
+                var hasOwnInput = pairs.some(function (p) {
+                    return p.field.type === "input" && !p.inherited;
+                });
+                if (hasOwnInput) flushGroup();
+                var reg = el("div", "m-row m-record");
+                reg.dataset.row = String(r);
+                pairs.forEach(function (pair) {
+                    reg.appendChild(createRecordCell(pair, r, ctx));
+                });
+                card.appendChild(reg);
+            } else if (headInput && !group.length) {
+                flushGroup();
+                group = pairs.slice(); // buffered until the continuation run ends
+                // Every pair of the group carries its real row (flushGroup
+                // reads field.row off the head pair for dataset.row).
+                group.forEach(function (p) { p.field.row = r; });
+            } else if (!hasStandaloneLabel && pairs.every(isBareCont)) {
+                // Continuation row: merge into the open group (or start a
+                // bare group when no labeled field precedes it).
+                if (!group.length) group = [];
+                pairs.forEach(function (p) { group.push(p); });
+                continue;
+            } else {
+                flushGroup();
+                var row = el("div", "m-row");
+                row.dataset.row = String(r);
+                pairs.forEach(function (pair) { row.appendChild(createPair(pair, r, ctx)); });
+                card.appendChild(row);
+            }
             // A row with its own text labels resets the borrow chain.
             if (hasOwnText) {
                 var labeled = pairs.filter(function (p) { return cleanLabel(p.label); });
@@ -560,6 +716,7 @@
             }
             // else: keep borrow alive for the next row
         }
+        flushGroup();
         body.appendChild(card);
     }
 
