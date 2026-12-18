@@ -219,8 +219,9 @@
         }
         if (pair.suffix) line.appendChild(el("span", "m-suffix", pair.suffix));
         box.appendChild(line);
-        // Pairs share the row by field width, as on the terminal.
-        box.style.flexGrow = String(pair.field.visualWidth);
+        // Label and field side by side; pairs share the row by the columns
+        // they take on the terminal (label + field + suffix).
+        box.style.flexGrow = String((pair.label || "").length + pair.field.visualWidth + (pair.suffix || "").length);
         box.style.setProperty("--chars", String(pair.field.width)); // .m-value width
         return box;
     }

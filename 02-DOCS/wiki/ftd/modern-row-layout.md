@@ -10,6 +10,7 @@ Petición del usuario (2026-12-18): cada fila de la plantilla se ve como una fil
 - [x] `.m-row` sin wrap: los pares de una fila del host no bajan de línea.
 - [x] Cada par crece según `field.visualWidth`; `[input]` y `.m-value` tienen ancho `--chars`·1ch, y el `<dato>` lleva una línea punteada que marca su tamaño.
 - [x] s_sepmer (fakehost, 400 px): `Destino [3][10]` → inputs de 62px/141px en una fila; s_ubcfiltros `D[3] / H[3]` en una fila.
+- [x] Etiqueta y campo en la misma línea (`.m-pair` en fila); etiqueta a la izquierda, campo a la derecha (`justify-content: flex-end`). Cada par crece por columnas de terminal (etiqueta + campo + sufijo). s_sepmer: 9 filas de host → 9 líneas visuales.
 - [x] `parser_selftest` OK.
 - [ ] Validación en el host real.
 
