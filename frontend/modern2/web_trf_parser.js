@@ -553,11 +553,15 @@
 
         function flushGroup() {
             if (!group.length) return;
-            var head = group.filter(function (p) { return p.field.type === "input"; })[0];
-            var conts = group.filter(function (p) { return p !== head; });
-            if (head && conts.length) {
-                // Labeled field + bare <dato> rows → ONE row: the input plus
-                // its continuation values stacked beside it.
+            var inputs = group.filter(function (p) { return p.field.type === "input"; });
+            var head = inputs[0];
+            var conts = group.filter(function (p) { return p.field.type === "data"; });
+            if (head && (conts.length || inputs.length > 1)) {
+                // Labeled field + extra fields/values → ONE row. A row can
+                // hold SEVERAL inputs ("Envase [   ]-[          ]" in
+                // s_envint: tipo + envase) — every input renders, they are
+                // real fields, not continuations. Only bare <dato> pairs
+                // stack as continuation values.
                 var grp = el("div", "m-row m-group-row");
                 grp.dataset.row = String(Number(head.field.row || 0));
                 var gbox = el("div", "m-pair");
@@ -565,13 +569,19 @@
                 var gline = el("div", "m-pair-line");
                 var ginput = createInput(head.field, Number(head.field.row || 0), head.label, ctx);
                 gline.appendChild(ginput);
+                inputs.slice(1).forEach(function (pair) {
+                    // Unlabeled sibling input on the same row ("-[          ]").
+                    gline.appendChild(createPair(pair, Number(head.field.row || 0), ctx));
+                });
                 gbox.appendChild(gline);
                 grp.appendChild(gbox);
-                var gvals = el("div", "m-group-values");
-                conts.forEach(function (pair) {
-                    gvals.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
-                });
-                grp.appendChild(gvals);
+                if (conts.length) {
+                    var gvals = el("div", "m-group-values");
+                    conts.forEach(function (pair) {
+                        gvals.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+                    });
+                    grp.appendChild(gvals);
+                }
                 card.appendChild(grp);
             } else if (conts.length) {
                 // Bare <dato> run without a labeled field: one value block.
