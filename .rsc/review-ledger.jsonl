@@ -1,1 +1,2 @@
 {"type":"panel","task":"android-webview-app/closing","round":1,"finding_ids":[],"lenses":["correctness","security","tests"],"sha":"fe9cf70623e6755269ad7b8f198c40bca2c71fc3","at":"2026-12-18T11:51:07.329Z"}
+{"type":"panel","task":"android-webview-app/navbar","round":1,"finding_ids":[],"lenses":["correctness","security","tests"],"sha":"68463d07c2f1120a4ffde1c0209219f0062b48a7","at":"2026-12-18T12:11:02.156Z"}
