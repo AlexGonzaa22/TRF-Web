@@ -93,7 +93,12 @@
             this.el.addEventListener("keydown", function (ev) {
                 if (ev.key !== "Enter") return;
                 ev.preventDefault();
-                RF.send({ type: "text", text: field.el.value, row: field.row, col: field.col, submit: true });
+                // The host appends typed chars to its own copy of the field: never resend
+                // the prefilled value (same rule as WebTRFParser.submitMessage in /modern).
+                var host = field.el.dataset.hostValue || "", value = field.el.value;
+                if (value === host) RF.send({ type: "key", name: "ENTER" });
+                else RF.send({ type: "text", text: value.indexOf(host) === 0 ? value.slice(host.length) : value,
+                    row: field.row, col: field.col, submit: true });
                 field.el.blur();
             });
         }

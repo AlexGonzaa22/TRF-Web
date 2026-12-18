@@ -183,6 +183,7 @@ RF Web Bridge exposes a warehouse RF application running over Telnet through a b
 ## Web-only compatibility adaptations
 
 - The web client adds plain footer text after `ParseScreen` when the Velocity renderer creates no footer buttons; this covers messages such as `No hay ubicacion` without changing the Android script.
+- `velocity-shim.js` `Field` Enter applies the same prefilled-field rule as `/modern` (`WebTRFParser.submitMessage`): unchanged host value → `ENTER`, else only the added chars. Keep both in sync.
 - `app.js` wraps `mostrarValorDebug` to log its text in the browser console while still calling the original function.
 - `velocity-shim.js` uses equal-width grid tracks for table components; CSS controls label wrapping, input readability, and shared alignment.
 - Dark is the default theme; Light uses the Velocity blue `#3C88C8` and background `#F2F4F2`, with the choice persisted in browser `localStorage`.

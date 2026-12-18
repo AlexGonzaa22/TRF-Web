@@ -4,7 +4,7 @@ branch: main
 status: done
 ---
 
-# /modern: el campo rellenado por el host se reenviaba ("Pedido no existe")
+# /modern y Velocity: el campo rellenado por el host se reenviaba ("Pedido no existe")
 
 ## Intent
 En «Seleccionar Pedido» se elige el pedido con F1 y el host rellena `Numero [000050]`. En la vista de terminal basta con pulsar Enter. En `/modern` el pedido no se reconocía.
@@ -16,13 +16,17 @@ Causa, sacada del log `--debug-io` del host real (2026-12-17): `/modern` enviaba
 - `frontend/modern/modern.js`: «Aceptar» de la barra y el escáner usan esa misma función.
 - `tests/parser_selftest.js`: casos nuevos.
 - `AGENTS.md`: contrato actualizado.
-- No toca `modern2/` ni la vista clásica.
+- `frontend/velocity-shim.js` (2026-12-18): el Enter de `Field` en la vista Velocity (`/`) aplica la misma regla. No se toca `velocity_table_pares.js`.
+- `modern2/` ya traía el arreglo.
 
 ## Checklist
 - [x] Valor rellenado sin cambios → solo ENTER. Prueba: selftest + Playwright con la pantalla real.
 - [x] «Aceptar» de la barra, igual. Prueba: Playwright.
 - [x] Campo vacío tecleado → `65464` + submit, como antes. Prueba: Playwright.
 - [x] La prueba falla con el código anterior. Prueba: `git stash` → envía `"000050"`.
+- [x] Velocity (`/`): Enter sobre el valor rellenado → solo ENTER; añadir «12» → `12`; campo vacío → `65464`. Prueba: Playwright con la pantalla real (2026-12-18).
+- [x] Velocity: la prueba falla con el código anterior. Prueba: `git stash` → envía `"000050"`.
+- [ ] Velocity validado contra el host real.
 - [x] Validado contra el host real. Prueba: confirmación del usuario («Ya funciona», 2026-12-17).
 
 ## Evidence
@@ -33,5 +37,6 @@ Causa, sacada del log `--debug-io` del host real (2026-12-17): `/modern` enviaba
 - `node tests/parser_selftest.js` OK. `node --check` OK.
 
 ## Next
+- Validar la vista Velocity con el host real.
 - Validado con el host real.
 - Pendiente: un valor rellenado que se **edita o sustituye** (no solo ampliado) aún se envía entero. Antes hay que comprobar si el host acepta borrar con BACKSPACE (`\x7f`).
