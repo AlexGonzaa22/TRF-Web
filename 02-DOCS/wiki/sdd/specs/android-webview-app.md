@@ -82,3 +82,4 @@ Ninguno. Decidido por el usuario (2026-12-18): terminales Zebra pero vale para c
 - 2026-12-18 — Creada.
 - 2026-12-18 — Aprobada por el usuario («Apruebo la spec»).
 - 2026-12-18 — El usuario pide que no se vea la barra inferior de Android (Atrás/Inicio/Apps): se vuelve a ocultar cada vez que reaparece. Bloqueo total solo vía MDM (fuera de alcance).
+- 2026-12-18 — Criterio 4 validado por el usuario en un Zebra («Barra oculta»), APK de 5cef558.
