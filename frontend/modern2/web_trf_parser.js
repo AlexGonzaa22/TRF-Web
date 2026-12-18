@@ -321,7 +321,8 @@
         var standalone = pair.inherited && pair.borrowKind === "standalone";
         // Show the label when the pair has its own, or when it was borrowed
         // from a standalone "Codigo:" line (continuations hide it instead).
-        if (pair.label && (!pair.inherited || standalone)) box.appendChild(el("span", "m-label", pair.label));
+        var showLabel = pair.label && (!pair.inherited || standalone);
+        if (showLabel) box.appendChild(el("span", "m-label", pair.label));
         if (pair.sub) box.appendChild(el("span", "m-sub", pair.sub));
         var line = el("div", "m-pair-line");
         var isSN = pair.field.type === "input" && pair.field.width <= 2 &&
@@ -353,6 +354,11 @@
         }
         if (pair.suffix) line.appendChild(el("span", "m-suffix", pair.suffix));
         box.appendChild(line);
+        // ONE TEMPLATE ROW = label beside its field(s): a pair with its own
+        // label lays out inline (label + field side by side, like the host).
+        // Stacked pairs are only the exceptions: continuation values and
+        // label-less record cells.
+        if (showLabel) box.classList.add("is-inline");
         box.style.flexGrow = String(Math.max(4, pair.field.width));
         return box;
     }
@@ -576,8 +582,7 @@
                 // stack as continuation values.
                 var grp = el("div", "m-row m-group-row");
                 grp.dataset.row = String(Number(head.field.row || 0));
-                var gbox = el("div", "m-pair");
-                if (head.label) gbox.appendChild(el("span", "m-label", head.label));
+                if (head.label) grp.appendChild(el("span", "m-label", head.label));
                 var gline = el("div", "m-pair-line");
                 var ginput = createInput(head.field, Number(head.field.row || 0), head.label, ctx);
                 gline.appendChild(ginput);
@@ -585,8 +590,7 @@
                     // Unlabeled sibling input on the same row ("-[          ]").
                     gline.appendChild(createPair(pair, Number(head.field.row || 0), ctx));
                 });
-                gbox.appendChild(gline);
-                grp.appendChild(gbox);
+                grp.appendChild(gline);
                 if (conts.length) {
                     var gvals = el("div", "m-group-values");
                     conts.forEach(function (pair) {

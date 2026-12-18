@@ -179,6 +179,29 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     min-width: 0;
 }
 
+/* ONE TEMPLATE ROW = ONE ROW ON SCREEN, label included: a pair with its own
+   label lays the label BESIDE its field(s) (like the host prints them), not
+   stacked on top. Continuations stay stacked. */
+.m-pair.is-inline {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+}
+.m-pair.is-inline > .m-label {
+    grid-row: 1;
+    grid-column: 1;
+    align-self: center;
+}
+.m-pair.is-inline > .m-sub { grid-row: 1; grid-column: 1; justify-self: end; }
+.m-pair.is-inline > .m-pair-line { grid-row: 1; grid-column: 2; }
+.m-pair.is-inline > .m-suffix { grid-row: 1; grid-column: 2; justify-self: start; }
+.m-pair.is-inline .m-pair-line { width: 100%; }
+/* Narrow screens: the label may wrap to its own line above the field. */
+@media (max-width: 380px) {
+    .m-pair.is-inline { display: flex; flex-direction: column; align-items: stretch; }
+}
+
 .m-label {
     font-size: .82rem;
     line-height: 1.25;
@@ -237,6 +260,21 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-sn-btn.is-yes { border-color: #2e9e5b; color: #2e9e5b; }
 .m-sn-btn.is-no { border-color: #c0564f; color: #c0564f; }
 .m-sn-btn:active { transform: scale(.97); }
+
+/* Group row with a head label ("Envase [   ]-[          ]"): label beside
+   the inputs, same visual row — one template row, one display row. */
+.m-row.m-group-row:has(> .m-label) {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+}
+.m-row.m-group-row:has(> .m-label) > .m-label { grid-row: 1; grid-column: 1; align-self: center; }
+.m-row.m-group-row:has(> .m-label) > .m-pair-line { grid-row: 1; grid-column: 2; }
+.m-row.m-group-row:has(> .m-label) > .m-group-values { grid-row: 2; grid-column: 1 / -1; }
+@media (max-width: 380px) {
+    .m-row.m-group-row:has(> .m-label) { display: flex; flex-direction: column; align-items: stretch; }
+}
 
 /* Continuation value: a bare <dato> under its labeled pair (Proveedor code+name) */
 .m-pair.is-continuation { flex-basis: 100%; }
