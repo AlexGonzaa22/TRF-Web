@@ -76,6 +76,31 @@ def template_rows(name):
     return rows
 
 
+def self_show_edit(h, ch):
+    """Pinned mode: type `ch` into the template at the cursor position.
+
+    The real host inserts characters inside the [field] under the cursor.
+    This mutates the pinned template rows so the web render can be exercised
+    end to end (typed value -> host echo -> re-render). Cursor advances one
+    column; Enter is ignored (screen stays put, like a form not yet valid).
+    """
+    if not hasattr(h, "_show_rows"):
+        h._show_rows = template_rows(h.show)
+        h._cur = first_field(h._show_rows)
+    rows = h._show_rows
+    r, c = h._cur
+    if r >= len(rows):
+        return
+    line = rows[r]
+    if ch == "\r":
+        return  # Enter: no state change in pinned mode
+    if len(line) > c:
+        rows[r] = line[:c] + ch + line[c + 1:]
+    else:
+        rows[r] = line + ch
+    h._cur = (r, c + 1)
+
+
 def first_field(rows):
     """Row/col of the first [field] in a template — where the host parks the cursor."""
     for r, line in enumerate(rows):
@@ -109,9 +134,12 @@ class Host:
         return self.screen_wmb() if self.wmb else self.screen_legacy()
 
     def screen_show(self):
-        """Pinned-template mode: the template is the whole screen."""
-        rows = template_rows(self.show)
-        r, c = first_field(rows)
+        """Pinned-template mode: the template is the whole screen.
+
+        Typed characters land in `_show_rows` (see self_show_edit), so the
+        screen echoes the input back like the real host."""
+        rows = getattr(self, "_show_rows", None) or template_rows(self.show)
+        r, c = getattr(self, "_cur", None) or first_field(rows)
         out = cls()
         for i, line in enumerate(rows):
             if line.strip():
@@ -271,10 +299,16 @@ async def handle(r, w, wmb, show=None, footer=None):
         if not d:
             break
         if show:
-            # Pinned mode: keys and text are logged and the same screen comes
-            # back — enough to compare the web render against the terminal.
+            # Pinned mode: echo typed characters INTO the template's first
+            # [field] (like the real host does at the cursor) so the web
+            # input flow can be exercised end to end; every key press then
+            # re-renders the mutated screen.
             txt = d.decode("latin-1", "ignore").replace("\x1b", "^")
             print(f"[show] input: {txt!r}", flush=True)
+            for ch in txt:
+                if ch == "^":
+                    continue  # escape sequence: ignore in pinned mode
+                self_show_edit(h, ch)
             out = h.screen()
         elif h.state in ("login", "password"):
             h.line += d
