@@ -1,0 +1,33 @@
+// node tests/android_esc.js [base_url] — the Android app's Back = ESC injection
+// (ESC_JS in android/.../MainActivity.kt) must make every view send {type:"key",name:"ESC"}.
+// Needs a running backend (e.g. against tests/fakehost.py) and Playwright.
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const kt = fs.readFileSync(path.join(__dirname, "../android/app/src/main/java/com/trfweb/terminal/MainActivity.kt"), "utf8");
+const block = kt.match(/const val ESC_JS = ([\s\S]*?)\n\n/)[1];
+const ESC_JS = [...block.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse('"' + m[1] + '"')).join("");
+const BASE = process.argv[2] || "http://127.0.0.1:8077";
+
+(async () => {
+    const browser = await chromium.launch();
+    let failed = 0;
+    for (const view of ["/", "/modern", "/modern2"]) {
+        const page = await browser.newPage();
+        const sent = [];
+        page.on("websocket", (ws) => ws.on("framesent", (f) => sent.push(f.payload)));
+        await page.goto(BASE + view);
+        await page.waitForFunction(() => window.rfSocket && window.rfSocket.readyState === 1);
+        await page.waitForTimeout(500);
+        await page.evaluate(ESC_JS);
+        await page.waitForTimeout(300);
+        const ok = sent.some((s) => JSON.parse(s).type === "key" && JSON.parse(s).name === "ESC");
+        console.log((ok ? "OK  " : "FAIL") + " " + view);
+        if (!ok) failed++;
+        await page.close();
+    }
+    await browser.close();
+    process.exit(failed ? 1 : 0);
+})();
