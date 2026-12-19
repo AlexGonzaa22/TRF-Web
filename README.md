@@ -17,20 +17,22 @@
 
 **RF Web Bridge** mantiene una conexión Telnet con el host del almacén, interpreta la pantalla del terminal mediante `pyte` y la expone en el navegador a través de HTTP y WebSocket.
 
-Incluye dos interfaces:
+Incluye tres interfaces:
 
 | Interfaz | Ruta | Descripción |
 |---|---|---|
 | **Legacy** | `/` | Reutiliza la personalización existente de Ivanti Velocity mediante `velocity-shim.js`. |
 | **Modern** | `/modern` | Convierte las filas del terminal en controles HTML nativos, optimizados para táctil y móvil. |
+| **Modern2** | `/modern2` | Evolución táctil-first: parsea plantillas WMB del almacén en formularios con breadcrumb, teclado contextual y modo lectura. [Detalles](#-interfaz-de-almacén--modern2) |
 
 La personalización existente `velocity_table_pares.js` permanece **sin cambios**.
 
 ```text
 ┌──────────────────────────────┐
 │ Navegador / móvil            │
-│ velocity_table_pares.js      │
-│ + velocity-shim.js           │
+│  /        Velocity (shim)    │
+│  /modern   renderizador v1   │
+│  /modern2  renderizador v2   │◄─ táctil-first, plantillas WMB
 └──────────────┬───────────────┘
                │ WebSocket
 ┌──────────────▼───────────────┐
@@ -160,6 +162,105 @@ Devuelve la versión, destino Telnet y sesiones activas, sin credenciales. Si es
 
 ---
 
+## ✨ Interfaz de almacén — `/modern2`
+
+La evolución de `/modern` pensada para **operarios con guantes y pantallas táctiles**. Convierte plantillas de terminal WMB (40×25) en formularios web táctiles, sin tocar el host.
+
+<p align="center">
+  <img src="02-DOCS/wiki/ftd/img/readme/hero-recepcion.png" width="280" alt="Formulario REC. PEDIDO con breadcrumb" />
+</p>
+
+### 🎯 Características clave
+
+| Característica | Descripción |
+|----------------|-------------|
+| **Parser de plantillas** | Convierte plantillas WMB (`tests/plantillas/wmb/*.v*`) en formularios web. Campos `[entrada]` editables, `<datos>` de solo lectura, separadores, sub-etiquetas. |
+| **Táctil primero** | Todos los controles ≥48px. Verificado con `tests/touch_audit.py` (62 plantillas, 0 violaciones). |
+| **Teclado contextual** | Campos de fecha → teclado numérico; campos de cantidad → numérico; campos de texto → teclado completo. |
+| **Breadcrumb de navegación** | Ruta de títulos del host (`MENU PRINCIPAL › ENTRADAS › REC. PEDIDO`). Tocar un peldaño envía `ESC` al host. |
+| **Modo lectura** | Un toque: escala de texto 130% + tema claro. Persiste entre sesiones. |
+| **Estados dobles** | Campo activo: borde 3px + marcador ▸ (daltónicos/luz solar). Error del host: banner rojo + inputs marcados. |
+| **Swipe horizontal** | Deslizar → `ESC`, deslizar ← → `ENTER`. Configurable en Ajustes. |
+| **Keepalive** | Ping cada 15s; indicador de conexión fresco (<30s) o atenuado. Vibración al perder conexión. |
+
+### 📐 Jerarquía visual
+
+<p align="center">
+  <img src="02-DOCS/wiki/ftd/img/readme/error-estado.png" width="280" alt="Error del host con inputs marcados" />
+  <img src="02-DOCS/wiki/ftd/img/readme/menu-principal.png" width="280" alt="Menú principal en mosaicos" />
+</p>
+
+- **Datos de solo lectura** (`.m-pair.is-data`): fondo `surface-2` para distinguirlos de los editables.
+- **Títulos de rango** (`Desde:`, `Hasta:`): píldoras en color de acento.
+- **Separadores** (`----` del host): líneas con margen vertical 8px.
+- **Errores del host** (`@` en fila 11): banner rojo + todos los inputs del formulario con borde rojo 3px hasta el siguiente snapshot limpio.
+
+### ⚙️ Ajustes y preferencias
+
+<p align="center">
+  <img src="02-DOCS/wiki/ftd/img/readme/ajustes.png" width="280" alt="Panel de ajustes con temas y modo lectura" />
+</p>
+
+- **Temas:** Oscuro (por defecto), Claro, Luz solar (alto contraste para exterior).
+- **Tamaño de texto:** 85% a 150% (5 pasos).
+- **Modo lectura:** atajo de un toque → 130% + tema claro.
+- **Teclas F1–F8, ESC, TAB, BORRAR, flechas** como botones táctiles.
+- **Teclado numérico** en campos de cantidad/fecha/lote (configurable).
+- **Escáner por cámara** (botón por campo o barra superior).
+- **Swipe horizontal** para `ESC`/`ENTER` (configurable).
+- **Mantener pantalla encendida** (WakeLock API).
+- **Pitido y vibración** en errores del host.
+- **Copiar pantalla** al portapapeles.
+- **Ver texto del terminal** (modo raw).
+
+### 🔧 Parser de plantillas WMB
+
+El parser (`frontend/modern2/web_trf_parser.js`) convierte cada fila de plantilla en un elemento de formulario:
+
+```
+Numero  [     ]           →  <label>Numero</label> <input type="text" maxlength="5">
+Lot<                    >  →  <div class="m-value">LOT-2024-001</div>
+F. Caducidad <  /  /    > →  <label>F. Caducidad</label> <input inputmode="numeric" placeholder="dd/mm/aaaa">
+Envase [   ]-[          ] →  <label>Envase</label> <input> [separador] <input>
+```
+
+**Reglas del parser:**
+- **Una línea de plantilla = una fila de pantalla.** Nunca divide una línea en dos niveles.
+- **Etiqueta al lado del campo** (`.m-pair.is-inline`), nunca apilada, salvo excepciones (continuaciones, celdas sin etiqueta).
+- **Préstamo de etiquetas:** una línea `Codigo:` etiqueta el campo de la línea siguiente (tipo standalone o pair, según contexto).
+- **Campos múltiples por fila:** `Envase [   ]-[          ]` renderiza ambos inputs en la misma línea.
+- **Rangos** (`Desde:Al< >Ps< >`): rejilla de celdas de solo lectura con título.
+- **Teclas de función:** el host las interpreta; la web solo reenvía la pulsación (`{type:"key"}`).
+
+**Validación:** `node tests/parser_selftest.js` + `tests/render_template.py` + `tests/touch_audit.py`.
+
+### 🧪 Testing
+
+```powershell
+# Renderizar una plantilla y comparar terminal vs. web
+python tests/render_template.py s_invent.v1 --footer
+
+# Auditoría de objetivos táctiles (≥48px)
+python tests/touch_audit.py
+
+# Selftest del parser
+node tests/parser_selftest.js
+
+# Host simulado + backend + smoke test
+python tests/fakehost.py 2323 --wmb
+python backend/main.py -H 127.0.0.1 -p 2323 --listen-port 8077
+python tests/ui_smoke.py
+```
+
+**Viewport objetivo:** 380×844 (dispositivos RF reales). Todas las pruebas usan `has_touch=True, is_mobile=True` y verifican `scrollWidth == clientWidth` (sin overflow horizontal).
+
+### 📚 Documentación
+
+- [`02-DOCS/wiki/ftd/modern2-template-parser.md`](02-DOCS/wiki/ftd/modern2-template-parser.md) — Especificación del parser y fases de implementación.
+- [`02-DOCS/wiki/ftd/modern2-mejoras.md`](02-DOCS/wiki/ftd/modern2-mejoras.md) — Backlog de mejoras mobile-first (N1–N5, F1–F6, C1–C4).
+
+---
+
 ## 🧪 Pruebas locales sin WSL
 
 ```powershell
@@ -185,6 +286,11 @@ frontend/
 ├── modern.js               Cliente WebSocket y controles del renderizador moderno
 ├── web_trf_parser.js       Parser de filas Telnet a controles HTML
 ├── modern.css              Estilos del renderizador moderno
+├── modern2/                Evolución /modern2 (plantillas WMB, táctil primero)
+│   ├── modern.html         Página /modern2
+│   ├── modern.js           Cliente WebSocket, breadcrumb, swipe, modo lectura
+│   ├── web_trf_parser.js   Parser de plantillas WMB → formularios táctiles
+│   └── modern.css          Estilos /modern2 (temas, estados dobles, jerarquía)
 ├── rf-operator.js          Borrador, pitido y vibración en errores
 ├── rf-scanner.js           Escáner de códigos por cámara para /modern
 ├── manifest.json           Metadatos para instalar como app
@@ -199,7 +305,10 @@ launcher/
 tests/
 ├── fakehost.py             Host Telnet simulado para pruebas locales
 ├── ui_smoke.py             Recorrido Playwright de /modern
-└── parser_selftest.js      Comprobaciones del clasificador y parser de pantalla
+├── parser_selftest.js      Comprobaciones del clasificador y parser de pantalla
+├── render_template.py      Renderiza una plantilla WMB y compara terminal vs. web
+├── touch_audit.py          Auditoría de objetivos táctiles ≥48px (todas las plantillas)
+└── plantillas/wmb/         Plantillas WMB del host del almacén (40×25)
 
 Instalar.bat                Instalación en dos clics
 TRF-Web.bat                 Lanzador de bandeja
