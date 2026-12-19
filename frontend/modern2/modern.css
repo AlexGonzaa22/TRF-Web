@@ -380,8 +380,28 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     letter-spacing: .03em;
 }
 .m-input:focus { outline: none; border-color: var(--accent-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
-.m-input.is-active { border-color: var(--accent-strong); }
+/* C2 — active field double-encoded: color (accent border) + SHAPE (thicker
+   3px border + subtle yellow wash + ▸ marker on the label). Daltonic or
+   glare-washed screens lose color alone; shape and marker survive. */
+.m-input.is-active {
+    border-color: var(--accent-strong);
+    border-width: 3px;
+    background: color-mix(in srgb, var(--accent) 10%, var(--field-bg));
+}
+.m-pair.is-inline:has(> .m-pair-line > .m-input.is-active) > .m-label::before,
+.m-row:has(> .m-pair-line > .m-input.is-active) > .m-label::before {
+    content: "▸ ";
+    color: var(--accent-strong);
+}
 .m-input[readonly] { opacity: .6; }
+/* C2 — host error (@ footer): every editable input gets a red 3px border
+   until the next clean snapshot — the error is visible even when the
+   operator is not reading the banner. */
+.m-input.is-error-field {
+    border-color: var(--danger);
+    border-width: 3px;
+}
+.m-message.is-error-msg { border-color: var(--danger); }
 
 .m-scan-btn {
     flex: 0 0 auto;

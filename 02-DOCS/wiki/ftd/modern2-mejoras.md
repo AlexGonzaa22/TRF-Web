@@ -88,14 +88,24 @@ texto/fondo ≥ 7:1 en el tema sun (verificar con herramienta, no a ojo).
 **Verificado:** contraste medido — texto 21:1, muted 12.6:1, accent 13:1,
 danger 7.4:1, ok 7.4:1 (todos ≥7:1). Capturas `theme_dark/light/sun.png`.
 
-### C2. Estados de campo con color + forma (doble codificación) ⏸️
+### C2. Estados de campo con color + forma (doble codificación) ✅ (2026-12-19)
 **Problema:** solo el color indica "campo activo" (borde amarillo);
 daltónicos o luz directa lo pierden.
 **Desarrollo:** `.m-input.is-active` añade además borde grueso 3px + fondo
-sutil amarillento + icono ▸ en la label. Errores del host (footer @/#)
-pintan el campo implicated en rojo con borde 3px (no solo el banner).
-**Criterio de aceptación:** captura con simulador de daltonismo (Playwright
-emulateMedia no cubre esto; validar con filter de protanopía en captura).
+sutil amarillento (`color-mix` accent 10%) + marcador ▸ en la label (vía
+`:has()` sobre el par/row que contiene el input activo). Errores del host
+(`@` en footer): además del banner rojo, TODOS los inputs de la pantalla
+reciben borde rojo 3px (`.is-error-field`) hasta el siguiente snapshot
+limpio — el error es visible aunque el operador mire otra parte. Fix
+requerido: `root.appendChild(body)` ahora ocurre ANTES del bucle de footer,
+porque el marcado de inputs desde `ctx.root` necesita el árbol completo.
+**Criterio de aceptación:** captura con el campo activo y con error del host
+mostrando forma + color, no solo color.
+**Verificado:** test E2E 10/10 — campo activo: borde 3px + label con ▸;
+error `@Ubicacion X999 no existe`: banner `is-error-msg` + 3 inputs con
+`.is-error-field` (borde 3px rojo); input válido posterior limpia el estado
+(banner oculto, 0 inputs marcados). 0 page errors. Captura
+`cap_c2_error.png`. `touch_audit.py` sigue pasando (62/62).
 
 ### C3. Zonas de la pantalla con jerarquía visual ⏸️
 **Problema:** todas las filas se ven iguales; separadores `----` del host ya

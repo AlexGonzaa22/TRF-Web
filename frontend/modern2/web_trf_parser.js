@@ -974,8 +974,21 @@
         text = text.trim();
         if (!text) return;
         if (/^[@#]/.test(text)) {
+            var kind = text.charAt(0) === "@" ? "error" : "info";
             messageEl.textContent = text.slice(1).trim();
             messageEl.hidden = !messageEl.textContent;
+            // C2 — host errors (@) also double-encode the field state: the
+            // message banner turns danger-red (already) and every editable
+            // input gets a red 3px border until the next clean snapshot, so
+            // the error is visible even when the operator looks away from
+            // the banner.
+            messageEl.classList.toggle("is-error-msg", kind === "error");
+            messageEl.classList.toggle("is-info", kind !== "error");
+            if (ctx && ctx.root) {
+                ctx.root.querySelectorAll("input.m-input").forEach(function (f) {
+                    f.classList.toggle("is-error-field", kind === "error");
+                });
+            }
             return;
         }
         // One text row can carry several lines of key hints; render each.
@@ -1028,7 +1041,8 @@
             onScan: options.onScan || null,
             numericKeyboard: options.numericKeyboard !== false,
             cursorRow: Number(cursor[0]),
-            cursorCol: Number(cursor[1])
+            cursorCol: Number(cursor[1]),
+            root: root // C2: footer error state marks the inputs of this screen
         };
         try {
             var kind = classify(rows, cursor);
@@ -1051,6 +1065,11 @@
             else if (kind === "terminal") renderTerminal(body, rows, cursor, ctx);
             else renderForm(body, rows, ctx);
 
+            // Attach the body BEFORE rendering the footer: C2 marks the
+            // screen's inputs from ctx.root when the host paints an error,
+            // and that query needs the inputs to be in the tree already.
+            root.appendChild(body);
+
             // Prefix-less screens have no footer convention, but the host
             // still paints key hints below row 10 ("F1-Todas ESC-Salir"):
             // render any text-only row there as a message/action line.
@@ -1059,7 +1078,6 @@
                 var ftext = rowText(rows, f).trim();
                 if (ftext && !/[\\[<]/.test(ftext)) renderFooter(footer, message, ftext, ctx);
             }
-            root.appendChild(body);
             root.appendChild(message);
             root.appendChild(footer);
             return kind;
