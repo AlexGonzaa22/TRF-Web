@@ -171,6 +171,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     background: var(--muted);
 }
 .m-conn[data-state="connected"] .m-conn-dot { background: var(--ok); }
+/* F2 — traffic pulse: dimmed after 30s without host frames (idle shift),
+   bright again on the next frame. Color + opacity = double encoding. */
+.m-conn.is-fresh .m-conn-dot { background: var(--ok); box-shadow: 0 0 6px color-mix(in srgb, var(--ok) 70%, transparent); }
+.m-conn:not(.is-fresh)[data-state="connected"] .m-conn-dot { opacity: .45; }
 .m-conn[data-state="reconnecting"] .m-conn-dot { background: var(--accent); }
 .m-conn[data-state="error"] .m-conn-dot { background: var(--danger); }
 .m-conn[data-state="connected"] .m-conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

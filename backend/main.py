@@ -41,6 +41,10 @@ DEBUG_IO = os.environ.get("RF_DEBUG_IO", "").lower() in ("1", "true", "yes")
 TELNET_USER = os.environ.get("RF_TELNET_USER", "")
 TELNET_PASS = os.environ.get("RF_TELNET_PASS", "")
 RECONNECT_GRACE = int(os.environ.get("RF_RECONNECT_GRACE", "60"))
+# F2 — WebSocket keepalive: the backend sends a "ping" JSON frame every
+# PING_INTERVAL seconds so idle mobile connections are not silently dropped
+# by NAT/proxy timers. The browser replies with {"type":"pong"}.
+PING_INTERVAL = int(os.environ.get("RF_PING_INTERVAL", "15"))
 # Arrow encoding. "auto" behaves like a real VT100: SS3 (ESC O x) while the host
 # has enabled application cursor mode (DECCKM, ESC[?1h), CSI (ESC [ x) otherwise.
 # Lists on the host ignore SS3 arrows while DECCKM is off. "ss3"/"csi" force one.
@@ -441,6 +445,18 @@ async def ws_endpoint(ws: WebSocket):
         await session.attach(ws)
         await session.send_snapshot()
 
+    # F2 — keepalive ping loop: sends {"type":"ping"} every PING_INTERVAL
+    # seconds while the WebSocket is open, so idle mobile sockets survive
+    # NAT/proxy reaping. The browser answers {"type":"pong"} (ignored here).
+    async def ping_loop() -> None:
+        try:
+            while True:
+                await asyncio.sleep(PING_INTERVAL)
+                await ws.send_json({"type": "ping"})
+        except (WebSocketDisconnect, ConnectionError, OSError, RuntimeError):
+            pass
+
+    ping_task = asyncio.create_task(ping_loop())
     try:
         while True:
             raw = await ws.receive_text()
@@ -448,6 +464,9 @@ async def ws_endpoint(ws: WebSocket):
     except (WebSocketDisconnect, ConnectionError, OSError, RuntimeError):
         pass
     finally:
+        ping_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await ping_task
         session.detach(ws)
 
 app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static")

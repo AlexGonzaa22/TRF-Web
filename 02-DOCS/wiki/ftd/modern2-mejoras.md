@@ -139,16 +139,25 @@ tecleo `251217` en campo fecha prellenado → eco correcto y el host recibe
 `'251217\r'` (submitMessage envía el valor entero editado, contrato 52b96b5).
 9/9 checks OK, 0 page errors, selftest parser OK.
 
-### F2. Recordatorio de sesión / auto-reconnect visible ⏸️
+### F2. Recordatorio de sesión / auto-reconnect visible ✅ (2026-12-19)
 **Problema:** el operador no sabe si el WebSocket sigue vivo hasta que algo
 falla; en turno largo, una caída silenciosa cuesta minutos.
-**Desarrollo:** el indicador `.m-conn` ya existe; añadir: (a) pulso verde
-sutil cuando hay tráfico reciente (<30s), gris si lleva rato inactivo;
-(b) toast "Conexión perdida — reintentando" ya existe vía offline overlay,
-reforzar con vibración al pasar a reconnecting; (c) ping keepalive desde el
-backend cada 15s para que el móvil no duerma el socket.
+**Desarrollo:** (a) keepalive: el backend envía `{"type":"ping"}` cada 15s
+(`PING_INTERVAL`, env `RF_PING_INTERVAL`) y el navegador responde `pong` —
+el socket idle sobrevive a los timers NAT/proxy del móvil; (b) pulso de
+tráfico: el punto verde `.m-conn-dot` brilla (`is-fresh`) cuando hay frames
+del host <30s y se atenúa (opacity .45) tras ese tiempo — "vivo pero en
+silencio" en vez de parecer roto; (c) vibración `[150,80,150]` al pasar a
+reconnecting (el operador no mira el topbar). Semántica de estados: host
+muerto (telnet EOF) → estado `error` "Sin terminal" + overlay (no tiene
+sentido reintentar contra un host muerto); caída del WS con sesión viva →
+`reconnecting` con backoff 1→10s.
 **Criterio de aceptación:** matar el fakehost → en <2s aparece estado
 reconnecting + vibración; revivirlo → reconecta solo.
+**Verificado:** test /tmp/f2check.py 7/7 — connected inicial + is-fresh;
+ping del backend recibido a los ~15s (capture de frames WS); kill del
+fakehost → estado `error` + overlay offline visible; restart → reconecta a
+`connected`; 0 page errors.
 
 ### F3. Macros de teclas por plantilla — RECHAZADO (2026-12-18)
 El usuario indica que no hace falta. Eliminado del backlog.

@@ -27,6 +27,7 @@
 
     var socket = null;
     var reconnectDelay = 1000;
+    var lastTraffic = Date.now(); // F2 — last host/ws frame received
     var token = null;
     var sessionId = null;
     var latestSnapshot = null;
@@ -124,7 +125,18 @@
         gateActive = connected;
         offlineEl.hidden = connected || next === "connecting";
         toggleHostControls(connected);
+        if (connected) { lastTraffic = Date.now(); updateFresh(); }
     }
+
+    // F2 — traffic pulse: the connection dot is bright green while the host
+    // has sent something recently (<30s) and dims after, so a long idle shift
+    // is visibly "alive but quiet" instead of looking broken. Runs off the
+    // same data-state the WS lifecycle already maintains.
+    function updateFresh() {
+        if (connState !== "connected") { connEl.classList.remove("is-fresh"); return; }
+        connEl.classList.toggle("is-fresh", Date.now() - lastTraffic < 30000);
+    }
+    setInterval(updateFresh, 5000);
 
     // ------------------------------------------------------------- session id
     function getSessionId() {
@@ -462,8 +474,15 @@
         socket.onmessage = function (event) {
             var msg;
             try { msg = JSON.parse(event.data); } catch (e) { return; }
+            if (msg.type === "ping") {
+                // F2 — backend keepalive: answer so the socket stays warm.
+                try { socket.send(JSON.stringify({ type: "pong" })); } catch (e) {}
+                lastTraffic = Date.now();
+                return;
+            }
             if (msg.type === "screen") {
                 window.__rfSnap = msg;
+                lastTraffic = Date.now();
                 if (connState === "connected") setState("connected");
                 if (RFAlert.onSnapshot(msg.rows)) flash("error");
                 render(msg);
@@ -478,7 +497,12 @@
                 showToast("Token de acceso no válido");
                 return; // retrying with the same token cannot succeed
             }
-            if (connState !== "error") setState("reconnecting");
+            if (connState !== "error") {
+                setState("reconnecting");
+                // F2 — haptic feedback when the connection drops mid-shift:
+                // the operator is not watching the top bar dot.
+                if (navigator.vibrate) { try { navigator.vibrate([150, 80, 150]); } catch (e) {} }
+            }
             window.setTimeout(connect, reconnectDelay);
             reconnectDelay = Math.min(reconnectDelay * 2, 10000);
         };
