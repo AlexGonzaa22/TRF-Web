@@ -95,15 +95,23 @@ mayor. Todo con tokens CSS existentes (sin colores硬codeados).
 **Criterio de aceptación:** s_entdes y s_invent_info legibles de un vistazo;
 ningún color nuevo fuera de `:root`.
 
-### C4. Touch targets ≥48px reales en toda la superficie ⏸️
+### C4. Touch targets ≥48px reales en toda la superficie ✅ (2026-12-19)
 **Problema:** la regla de 44-52px se cumple en keybar y tiles, pero los
 `.m-sn-btn` (S/N) miden 44px y los `.m-list-row` 40px — por debajo del
 estándar para guantes.
-**Desarrollo:** subir `.m-sn-btn` a 48px mínimo, `.m-list-row` a 48px, y
-auditar con un script Playwright que mida TODOS los botón/input visibles y
-falla si alguno <48px en alto. Integrar el audit al workflow de capturas.
+**Desarrollo:** `--h-input` y `--h-compact` suben a **48px** (cascada: todos
+los inputs, botones estándar e icon buttons), `.m-sn-btn` 44→48, `.m-list-row`
+40→48, `.m-key` 44→48, `.m-seg button` 44→48. Nuevo script
+`tests/touch_audit.py`: barrido de las 62 plantillas a 380×844 que mide TODO
+objetivo visible dentro de `#screen` (+ chrome: topbar/keybar/ajustes una vez)
+y falla si alguno <48px. Exit 0/1 para CI.
 **Criterio de aceptación:** audit script en `tests/` pasa con 0 violaciones
 en las 62 plantillas.
+**Verificado:** `python tests/touch_audit.py` → **ALL TEMPLATES PASS** (62/62
++ CHROME ok, 30 controles chrome sin violaciones). Layout post-cambio a
+380×844 (s_invent): `scrollW=380=clientW` (sin overflow), todas las filas e
+inputs a 48px exactos (sin wrap), 0 page errors. Capturas
+`cap_c4_invent.png` / `cap_c4_settings.png`.
 
 ---
 

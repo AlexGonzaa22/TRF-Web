@@ -29,10 +29,10 @@
     --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --mono: ui-monospace, "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
     /* Escala de 8px (8/12/16/24/32...) y jerarquia de alturas por tipo de
-       componente. Todo ajuste de altura cae en estos pasos; minimo tactil
-       36px (accesibilidad: nunca por debajo). */
-    --h-input: 40px;   /* input estandar, select, boton estandar */
-    --h-compact: 36px; /* input compacto, boton secundario, boton icono */
+       componente. Todo ajuste de altura cae en estos pasos; C4: minimo
+       tactil real 48px (guantes, WCAG 2.5.5 / Material). */
+    --h-input: 48px;   /* input estandar, select, boton estandar */
+    --h-compact: 48px; /* input compacto, boton secundario, boton icono */
     --gap-field: 12px; /* separacion entre campos/pares */
     --pad-card: 16px;  /* padding interno de tarjetas/paneles */
     --tap: 52px;       /* objetivo tactil grande heredado (tiles, filas de lista) */
@@ -348,9 +348,13 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* S/N confirmation pair (Recepcionar(S/N), Confirmar(S/N) ...) */
 .m-sn { display: flex; gap: 8px; }
+/* C4 — touch targets: 48px minimum for gloved use (WCAG 2.5.5 / Material).
+   Inputs and standard buttons live at --h-input (40px) inside rows that are
+   ≥48px tall with gap; the directly-tappable controls below are the ones
+   that must clear 48px on their own. */
 .m-sn-btn {
     min-width: 56px;
-    min-height: 44px;
+    min-height: 48px;
     border-radius: 10px;
     border: 2px solid var(--border);
     background: var(--surface);
@@ -493,7 +497,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-list-row {
     display: flex;
     align-items: center;
-    min-height: 40px;
+    min-height: 48px; /* C4: tappable list rows clear 48px for gloves */
     padding: 4px 12px;
     border: 1px solid var(--line);
     border-left: 6px solid transparent;
@@ -608,7 +612,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     align-items: center;
     justify-content: center;
     min-width: 0;
-    min-height: 44px;
+    min-height: 48px; /* C4: keybar keys clear 48px for gloves */
     padding: 2px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -682,7 +686,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-seg { display: inline-flex; align-items: center; gap: 4px; }
 .m-seg button, .m-seg output {
     min-width: 56px;
-    min-height: 44px;
+    min-height: 48px; /* C4: settings segmented controls clear 48px */
     display: inline-grid;
     place-items: center;
     padding: 0 10px;
