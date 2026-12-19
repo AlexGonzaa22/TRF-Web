@@ -198,15 +198,20 @@ El usuario indica que no hace falta. Eliminado del backlog.
 ### F5. Historial de escaneos (últimos 10) — RECHAZADO (2026-12-18)
 El usuario indica que no hace falta. Eliminado del backlog.
 
-### F6. Batería/luz: brillo y wakelock ya existen → modo lectura ⏸️
+### F6. Batería/luz: modo lectura ✅ (2026-12-19)
 **Problema:** con luz baja el fondo oscuro puro cansa; no hay control de
 brillo (API restrictiva) pero sí de escala.
-**Desarrollo:** atajo en topbar (icono sol/luna ya parcial con temas) +
-opción "texto grande fijo" para操作 con guantes (ya existe applyTextScale —
-documentar el flujo y añadir preset "Lectura" que fija escala 1.3 + tema
-claro).
+**Desarrollo:** botón "Modo lectura" en Ajustes (grupo Pantalla): un tap fija
+escala de texto 1.3 (`TEXT_SCALE_STEPS.indexOf(1.3)`) + tema claro, usando
+las mismas claves localStorage que los controles individuales
+(`rf_text_scale`, `rf_visual_theme`) — persiste entre sesiones y los
+segmentos de Ajustes reflejan el estado al instante. Toast de confirmación.
 **Criterio de aceptación:** preset de un tap deja escala 1.3 y tema claro;
 persiste entre sesiones.
+**Verificado:** test E2E 8/8 — tap en `#preset-reading`: theme=light,
+scale=1.3, label 130%, localStorage `rf_visual_theme=light` +
+`rf_text_scale=1.3`, toast visible; tras reload sigue light+1.3. 0 page
+errors. Captura `cap_f6_lectura.png`.
 
 ---
 
@@ -214,11 +219,17 @@ persiste entre sesiones.
 
 1. ~~C1 (tema sol)~~ ✅ hecho.
 2. ~~N2 (siguiente campo)~~ — rechazado: el ENTER ya es el siguiente campo.
-3. F1 (inputmode por formato) — completar el parcial.
-4. C4 (audit 48px) — calidad de base, script reutilizable.
-5. F2 (keepalive + reconexión visible).
+3. ~~F1 (inputmode por formato)~~ ✅ hecho.
+4. ~~C4 (audit 48px)~~ ✅ hecho.
+5. ~~F2 (keepalive + reconexión visible)~~ ✅ hecho.
 6. ~~N3 (swipe)~~ ✅ hecho.
-7. N1/N4, C2/C3, F6 según feedback del operador real.
+7. ~~N4 (breadcrumb)~~ ✅ hecho.
+8. ~~C2 (doble codificación estados)~~ ✅ hecho.
+9. ~~C3 (jerarquía visual)~~ ✅ hecho.
+10. ~~F6 (modo lectura)~~ ✅ hecho.
+
+**Backlog completo.** Todos los ítems aprobados están implementados y
+verificados; los rechazados (N5, F3, F4, F5) quedan documentados con motivo.
 
 ## Convenciones de este documento
 

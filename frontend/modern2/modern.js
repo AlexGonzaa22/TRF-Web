@@ -421,6 +421,19 @@
     $("text-smaller").addEventListener("click", function () { applyTextScale(textScaleIndex - 1); });
     $("text-larger").addEventListener("click", function () { applyTextScale(textScaleIndex + 1); });
 
+    // F6 — "Modo lectura" preset: one tap sets text scale 1.3 + light theme
+    // (gloved, low-light reading). Persisted through the same localStorage
+    // keys as the individual controls, so it survives sessions and the Ajustes
+    // segments reflect the new state immediately.
+    $("preset-reading").addEventListener("click", function () {
+        var readingIndex = TEXT_SCALE_STEPS.indexOf(1.3);
+        if (readingIndex >= 0) applyTextScale(readingIndex);
+        prefs.theme = "light";
+        save("rf_visual_theme", prefs.theme);
+        applyTheme();
+        showToast("Modo lectura activado");
+    });
+
     function bindToggle(id, getter, setter, note) {
         var box = $(id);
         box.checked = getter();
