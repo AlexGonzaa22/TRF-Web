@@ -109,15 +109,27 @@ en las 62 plantillas.
 
 ## FUNCIONALIDADES EXTRA
 
-### F1. Teclado numérico contextual por tipo de dato ✅ (parcial 2026-12-18)
+### F1. Teclado numérico contextual por tipo de dato ✅ (2026-12-19)
 **Problema:** los campos de fecha/lote/cantidad abren teclado alfanumérico.
-**Desarrollo:** `inputmode` ya existe vía NUMERIC_LABEL. Ampliar: detectar
-formato de fecha (`<  /  /    >` → `inputmode="numeric"` con placeholder
-`dd/mm/aaaa`), lote (alfanumérico mayúsculas, `autocapitalize="characters"`),
-y S.Alb.Numero. Mapear por label + patrón del campo (valor del template),
-no solo por label.
+**Desarrollo:** `fieldKeyboard(token, label)` en el parser detecta el formato
+por DOS señales (no solo label): (1) la **forma del valor del template** —
+`  /  /    ` es una fecha dd/mm/aaaa → `inputmode="numeric"`; (2) el **label**
+— fecha/caducidad/expedición → numeric; lote → `autocapitalize="characters"`;
+cantidad → numeric (tabla NUMERIC_LABEL con exclusiones volcar/compl). El
+placeholder `dd/mm/aaaa` solo se muestra en campos VACÍOS (un campo de fecha
+prellenado lleva la forma como valor, el placeholder nunca sería visible).
+Los hints numéricos obedecen el ajuste "Teclado numérico"; la capitalización
+de lotes y el placeholder siempre se aplican. Exportado como
+`WebTRFParser.fieldKeyboard` para tests.
 **Criterio de aceptación:** campo `Fecha pedido` en s_entsel abre teclado
 numérico en Android (verificar atributo `inputmode` en DOM).
+**Verificado:** DOM a 380×844 — s_entsel: `Numero` y `S.Alb.Numero` →
+`inputmode=numeric`; `Fecha recep.` (vacío) → numeric + placeholder
+`dd/mm/aaaa`. s_regula_lot: `Lot` → `autocapitalize=characters`; `F. Caducidad`
+→ numeric. Sin hints en filas de acción (Volcar/Cajas Compl). Test end-to-end:
+tecleo `251217` en campo fecha prellenado → eco correcto y el host recibe
+`'251217\r'` (submitMessage envía el valor entero editado, contrato 52b96b5).
+9/9 checks OK, 0 page errors, selftest parser OK.
 
 ### F2. Recordatorio de sesión / auto-reconnect visible ⏸️
 **Problema:** el operador no sabe si el WebSocket sigue vivo hasta que algo

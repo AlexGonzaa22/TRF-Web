@@ -338,11 +338,14 @@ async def main():
     footer = None
     if "--show" in sys.argv:
         show = sys.argv[sys.argv.index("--show") + 1]
+        # the template name consumed by --show is not a positional arg
+        args = [a for a in args if a != show]
         rows = template_rows(show)
         print(f"[show] pinned template {show}: {len([r for r in rows if r.strip()])} non-empty rows, "
               f"cursor at {first_field(rows)}", flush=True)
     if "--footer" in sys.argv:
         footer = sys.argv[sys.argv.index("--footer") + 1]
+        args = [a for a in args if a != footer]
         print(f"[show] footer: {footer!r}", flush=True)
     port = int(args[0]) if args else 2323
     server = await asyncio.start_server(lambda r, w: handle(r, w, wmb, show, footer), "127.0.0.1", port)

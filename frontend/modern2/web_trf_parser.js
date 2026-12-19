@@ -35,6 +35,12 @@
     // "Volcar en Caja" (s_envcer) and "Cajas Compl." (s_calcajas) are
     // actions/status, not amounts — they must not pop a numeric keyboard.
     var NUMERIC_EXCLUDE = /volcar|compl/i;
+    // F1 — data-format detection from the TEMPLATE value, not just the label.
+    // A date field prints its shape: "  /  /    " (dd/mm/aaaa) in s_regula_lot,
+    // s_tramer, s_saleje. A lot/code field is alphanumeric uppercase.
+    var DATE_VALUE_RE = /^\s*\d{0,2}\s*\/\s*\d{0,2}\s*\/\s*\d{0,4}\s*$/;
+    var DATE_LABEL_RE = /(fecha|caduc|exped|venc|fmte|f\.\s*cad)/i;
+    var LOT_LABEL_RE = /\b(lo?te|l[óo]t(?:e)?)\b/i;
     // A lone "-" between two fields is a separator, not a label
     // ("<   >-<          >", "[   ]-[          ]" in s_envcon.v7).
     var PUNCT_LABEL_RE = /^[-–—.]+$/;
@@ -248,6 +254,32 @@
         return NUMERIC_LABEL.test(label || "") && !NUMERIC_EXCLUDE.test(label || "");
     }
 
+    // F1 — soft-keyboard hints per field. Three signals, in priority order:
+    //   1. the TEMPLATE VALUE shape: "  /  /    " is a date (dd/mm/aaaa) —
+    //      numeric keyboard, "/" separators typed by the operator;
+    //   2. the LABEL: fecha/caducidad/expedición → numeric; lote → uppercase
+    //      alphanumeric (lot codes are printed in caps);
+    //   3. fall back to the generic numeric-label table (isNumericLabel).
+    // Returns {inputMode, autocapitalize, placeholder} or {} when no hint.
+    function fieldKeyboard(token, label) {
+        var value = (token && token.value) || "";
+        var hint = {};
+        if (DATE_VALUE_RE.test(value) || (label && DATE_LABEL_RE.test(label))) {
+            hint.inputMode = "numeric";
+            hint.placeholder = "dd/mm/aaaa";
+            return hint;
+        }
+        if (label && LOT_LABEL_RE.test(label)) {
+            hint.autocapitalize = "characters";
+            return hint;
+        }
+        if (label && isNumericLabel(label)) {
+            hint.inputMode = "numeric";
+            return hint;
+        }
+        return hint;
+    }
+
     // ------------------------------------------------------------------ fields
     // A pair is a continuation value when its field is a <dato> that borrowed
     // a "pair" label — "Referencia[13]" with bare "<name>" rows below. Such
@@ -299,7 +331,17 @@
         field.dataset.col = String(token.start);
         field.style.setProperty("--chars", String(token.width));
         if (label) field.setAttribute("aria-label", label);
-        if (ctx.numericKeyboard && isNumericLabel(label)) field.inputMode = "numeric";
+        // F1 — contextual soft keyboard: date shape / date or lot label →
+        // numeric or uppercase keyboard; placeholder shows the expected shape.
+        // The numeric hints obey the "Teclado numérico" setting; the date
+        // placeholder and lot capitalization always apply (they are hints,
+        // not keyboard takeover).
+        var kb = fieldKeyboard(token, label);
+        if (kb.inputMode && ctx.numericKeyboard !== false) field.inputMode = kb.inputMode;
+        if (kb.autocapitalize) field.setAttribute("autocapitalize", kb.autocapitalize);
+        // Placeholder only when empty: prefilled date fields carry the shape
+        // ("  /  /") as their value, so the hint would never be visible.
+        if (kb.placeholder && !field.value) field.setAttribute("placeholder", kb.placeholder);
         if (ctx.cursorRow === rowIndex && ctx.cursorCol >= token.start - 1 &&
             ctx.cursorCol <= token.start + token.width) {
             field.classList.add("is-active");
@@ -1040,6 +1082,7 @@
         pairRow: pairRow,
         parseFooterActions: parseFooterActions,
         isNumericLabel: isNumericLabel,
+        fieldKeyboard: fieldKeyboard,
         submitMessage: submitMessage,
         ICON_SCAN: ICON_SCAN
     };
