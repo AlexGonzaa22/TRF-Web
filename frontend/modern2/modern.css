@@ -459,6 +459,17 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-pair.is-continuation { flex-basis: 100%; }
 .m-value-cont { color: var(--muted); font-style: italic; }
 
+/* C3 — visual hierarchy: read-only data rows (long <dato> descriptions) get
+   a subtle surface-2 background so sections of the form read as distinct
+   zones instead of a flat wall of identical rows. Only applies to pairs that
+   carry a data value (not inputs), so editable fields stay on the card
+   background. */
+.m-pair.is-data:not(.is-continuation) {
+    background: var(--surface-2);
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
 /* Action buttons: key and description as separate, readable parts */
 .m-action { display: inline-flex; align-items: center; gap: 6px; }
 .m-action-key { font-weight: 800; }
@@ -485,18 +496,27 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 .m-text { margin: 0; font-weight: 600; white-space: pre-wrap; }
 .m-lead { margin: 0; font-size: 1.05rem; font-weight: 700; }
-.m-sep { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
+.m-sep { border: 0; border-top: 1px solid var(--line); margin: 8px 0; width: 100%; }
 
-/* Range grids (s_invent_info: readonly Al/Ps/Es cells, Desde/Hasta blocks) */
-.m-range { margin: 2px 0; }
+/* C3 — range grids (s_invent_info: readonly Al/Ps/Es cells, Desde/Hasta
+   blocks) get an accent section header so the range reads as a titled zone,
+   not another flat row. Token-only: no new colors. */
 .m-range-title {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--accent-strong);
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .08em;
     text-transform: uppercase;
-    color: var(--muted);
-    margin: 4px 0 2px;
 }
+
+/* Range grids (s_invent_info: readonly Al/Ps/Es cells, Desde/Hasta blocks).
+   C3: the title is an accent section header (defined above) so the range
+   reads as a titled zone; the old muted inline title is replaced. */
+.m-range { margin: 2px 0; }
 .m-range-block {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

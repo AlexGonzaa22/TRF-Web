@@ -107,15 +107,23 @@ error `@Ubicacion X999 no existe`: banner `is-error-msg` + 3 inputs con
 (banner oculto, 0 inputs marcados). 0 page errors. Captura
 `cap_c2_error.png`. `touch_audit.py` sigue pasando (62/62).
 
-### C3. Zonas de la pantalla con jerarquía visual ⏸️
+### C3. Zonas de la pantalla con jerarquía visual ✅ (2026-12-19)
 **Problema:** todas las filas se ven iguales; separadores `----` del host ya
 se renderizan como `hr` pero la jerarquía título/sección/campo es plana.
-**Desarrollo:** las filas de solo lectura con `<dato>` largo (descripciones)
-fondo surface-2; los grupos de rango (`.m-range`) con cabecera de sección en
-acento; los separadores del host (`----`) como línea con margen vertical
-mayor. Todo con tokens CSS existentes (sin colores硬codeados).
+**Desarrollo:** (1) pares de solo lectura (`.m-pair.is-data` sin continuación)
+fondo `surface-2` + radio 6px — las descripciones `<dato>` largas se leen como
+zonas distintas, los inputs editables quedan sobre el fondo de la tarjeta;
+(2) títulos de rango (`.m-range-title`, s_invent_info) como píldora en acento
+(`color-mix` accent 18% + `accent-strong`, radius 999px, uppercase) en vez de
+texto muted suelto; (3) separadores `----` (`.m-sep`) con margen vertical 8px
+antes 0. Todo con tokens CSS existentes (sin colores hardcodeados).
 **Criterio de aceptación:** s_entdes y s_invent_info legibles de un vistazo;
 ningún color nuevo fuera de `:root`.
+**Verificado:** test E2E 10/10 — s_entdes: 9 data pairs con fondo surface-2
+`rgb(38,43,48)`, separadores `margin-top: 8px`, sin overflow ni errores;
+s_invent_info: 2 títulos de rango como píldora inline-block (radius 999px,
+fondo accent 18%). `touch_audit.py` 62/62 OK, selftest parser OK. Capturas
+`cap_c3_entdes.png` / `cap_c3_inventinfo.png`.
 
 ### C4. Touch targets ≥48px reales en toda la superficie ✅ (2026-12-19)
 **Problema:** la regla de 44-52px se cumple en keybar y tiles, pero los
