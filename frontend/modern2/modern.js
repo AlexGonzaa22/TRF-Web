@@ -32,6 +32,12 @@
     var sessionId = null;
     var latestSnapshot = null;
     var screenKind = "";
+    // N4 — screen history (breadcrumb): the host prints a title row on
+    // prefix screens ("MU#MENU PRINCIPAL", "RE#REC. PEDIDO"); we keep the
+    // titles visited in this session and show the route under the topbar.
+    // Tapping an earlier crumb sends ESC (the host decides where it goes).
+    var history = [];       // [{title, kind}] most recent last
+    var MAX_CRUMBS = 3;     // mobile-first: max 3 visible, older ones ellipsis
     var rawMode = new URLSearchParams(location.search).has("raw");
 
     // ------------------------------------------------------------ preferences
@@ -219,6 +225,7 @@
         }) || "raw";
         document.title = titleEl.textContent + " · Terminal RF";
         updateKeybar();
+        updateCrumbs(titleEl.textContent);
         if (!gateActive) toggleHostControls(false);
         // A half-typed field on the same screen keeps its text and focus.
         if (RFDraft.restore(root, rows, draft)) return;
@@ -227,6 +234,91 @@
             field.focus({ preventScroll: false });
             if (field.select) field.select();
         }
+    }
+
+    // N4 — breadcrumb (screen history). The host paints a title on prefixed
+    // screens ("MU#MENU PRINCIPAL" -> "MENU PRINCIPAL"); we track the titles
+    // visited this session and show the route in a thin bar under the topbar.
+    // Mobile-first: at most MAX_CRUMBS visible (oldest collapses to "…"),
+    // single-line with ellipsis. Tapping an earlier crumb sends ESC — the
+    // host decides where "back" lands; we never guess the navigation graph.
+    var crumbBar = null;
+    function ensureCrumbBar() {
+        if (crumbBar) return crumbBar;
+        crumbBar = document.createElement("nav");
+        crumbBar.className = "m-crumbs";
+        crumbBar.setAttribute("aria-label", "Ruta de pantallas");
+        crumbBar.hidden = true;
+        // N4: the page body is a 3-row grid (topbar / screen / keybar); an
+        // extra bar between topbar and screen would become its own row and
+        // squeeze the screen. Instead the crumb bar lives INSIDE the topbar
+        // row, under the title: the topbar becomes a 2-row subgrid-free flex
+        // column wrapper. See .m-topbar-wrap in modern.css.
+        var topbar = document.querySelector(".m-topbar");
+        var wrap = document.createElement("div");
+        wrap.className = "m-topbar-wrap";
+        topbar.parentNode.insertBefore(wrap, topbar);
+        wrap.appendChild(topbar);
+        wrap.appendChild(crumbBar);
+        return crumbBar;
+    }
+
+    // Login/prompt screens are not navigation steps: "TRF-WMB login:" is the
+    // row text, not a painted title. Never record them in the route.
+    function isPromptTitle(title) {
+        return /login|password|contrase|usuario|clave/i.test(title || "");
+    }
+
+    function updateCrumbs(title) {
+        title = (title || "").trim();
+        if (!title || title === "Terminal RF" || isPromptTitle(title)) return;
+        var last = history.length ? history[history.length - 1] : null;
+        if (!last || last.title !== title) {
+            // Host went back? Truncate to the matching entry instead of piling up.
+            var idx = -1;
+            for (var i = history.length - 1; i >= 0; i--) {
+                if (history[i].title === title) { idx = i; break; }
+            }
+            if (idx >= 0) history = history.slice(0, idx + 1);
+            else history.push({ title: title });
+            if (history.length > 12) history = history.slice(-12); // bounded memory
+        }
+        renderCrumbs();
+    }
+
+    function renderCrumbs() {
+        var bar = ensureCrumbBar();
+        bar.replaceChildren();
+        if (history.length < 2) { bar.hidden = true; return; } // no route to show yet
+        bar.hidden = false;
+        var visible = history.slice(-MAX_CRUMBS);
+        var offset = history.length - visible.length;
+        if (offset > 0) {
+            var more = document.createElement("span");
+            more.className = "m-crumb m-crumb-more";
+            more.textContent = "…";
+            more.title = history.slice(0, offset).map(function (h) { return h.title; }).join(" › ");
+            bar.appendChild(more);
+        }
+        visible.forEach(function (entry, i) {
+            var isCurrent = i === visible.length - 1;
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "m-crumb" + (isCurrent ? " is-current" : "");
+            btn.textContent = entry.title;
+            if (isCurrent) btn.setAttribute("aria-current", "page");
+            else btn.addEventListener("click", function () {
+                // The host owns navigation: ESC is its "back".
+                if (!send({ type: "key", name: "ESC" })) showToast("Sin conexión con el terminal");
+            });
+            bar.appendChild(btn);
+            if (!isCurrent) {
+                var sep = document.createElement("span");
+                sep.className = "m-crumb-sep";
+                sep.textContent = "›";
+                bar.appendChild(sep);
+            }
+        });
     }
 
     function isListMode() {

@@ -1032,7 +1032,7 @@
         };
         try {
             var kind = classify(rows, cursor);
-            var title = "";
+            var title = titleFromRow(rowText(rows, HEADER_ROW));
             if (options.titleEl) options.titleEl.textContent = title || "Terminal RF";
 
             root.replaceChildren();

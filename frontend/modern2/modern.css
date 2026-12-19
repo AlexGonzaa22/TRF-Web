@@ -143,6 +143,54 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     border-bottom: 1px solid var(--line);
 }
 
+/* N4 — breadcrumb (screen history): thin bar under the topbar with the route
+   of titles the host painted ("MENU PRINCIPAL › ENTRADAS › REC. PEDIDO").
+   Mobile-first: one line, ellipsis, max 3 crumbs + "…" for older ones.
+   Tapping an earlier crumb sends ESC (the host decides where "back" lands).
+   The wrapper keeps the bar inside the topbar GRID ROW so the page's
+   auto/1fr/auto rows are never re-flowed by a dynamically inserted element. */
+.m-topbar-wrap {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.m-topbar-wrap > .m-topbar { border-bottom: 0; }
+.m-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 2px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-size: .8rem;
+    font-weight: 650;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.m-crumbs::-webkit-scrollbar { display: none; }
+.m-crumbs[hidden] { display: none; }
+.m-crumb {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 34vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+}
+.m-crumb.is-current { color: var(--text); font-weight: 750; }
+.m-crumb-sep { flex: 0 0 auto; color: var(--line); }
+.m-crumb-more { color: var(--line); }
+
 .m-title {
     flex: 1;
     min-width: 0;

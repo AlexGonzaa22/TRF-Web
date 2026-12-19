@@ -47,15 +47,27 @@ fakehost); swipe sobre un input NO dispara.
 **Verificado:** swipe izq → `\r` (ENTER), swipe der → `^` (ESC) en el log del
 fakehost; swipe corto (<80px) no envía nada. Toggle `opt-swipe` en Ajustes.
 
-### N4. Historial de pantallas (breadcrumb) ⏸️
+### N4. Historial de pantallas (breadcrumb) ✅ (2026-12-19)
 **Problema:** en menús profundos (Principal → Entradas → Recepción → línea)
 el operador pierde dónde está y cómo volver sin teclas.
-**Desarrollo:** barra fina bajo el topbar con la ruta de títulos
-(el host pinta títulos tipo `RE#REC. PEDIDO`); cada peldaño es un botón que
-envía ESC repetidas veces hasta volver (el host decide), o al menos muestra
-la ruta actual. Mobile-first: máximo 3 peldaños con ellipsis.
+**Desarrollo:** barra fina bajo el topbar (dentro de la misma fila del grid
+vía `.m-topbar-wrap`, para no re-flowar las filas auto/1fr/auto de la página)
+con la ruta de títulos pintados por el host (`MU#MENU PRINCIPAL` →
+"MENU PRINCIPAL"; el parser ahora rellena `titleEl` con `titleFromRow`).
+Mobile-first: máximo 3 peldaños visibles + "…" colapsable (tooltip con los
+anteriores), una sola línea con ellipsis, `history` acotada a 12 entradas.
+Tocar un peldaño anterior envía **ESC** (el host decide a dónde vuelve; la
+web nunca adivina el grafo de navegación). Si el host retrocede a un título
+ya visto, la ruta se trunca hasta ese punto en vez de acumular. Los títulos
+de login/prompt (`login|password|clave…`) nunca entran en la ruta.
 **Criterio de aceptación:** tras entrar Recepción desde el menú, la ruta
 muestra "Menú › Entradas › Recepción".
+**Verificado:** test E2E contra `fakehost --wmb` (login → MENU PRINCIPAL →
+ENTRADAS → REC. PEDIDO → LINEA): barra oculta con <2 títulos; ruta
+`MENU PRINCIPAL › ENTRADAS › REC. PEDIDO`; 4º título colapsa a "…" + 3
+botones con actual `LINEA 1234567890`; altura de barra 36px (una línea) a
+380×844; tap en peldaño → ESC → host vuelve y la ruta se trunca; 0 page
+errors. Captura `cap_n4_crumbs.png`.
 
 ### N5. Doble tap en `<dato>` para copiar/escanear referencia — RECHAZADO (2026-12-18)
 El usuario indica que no hace falta. Eliminado del backlog.
