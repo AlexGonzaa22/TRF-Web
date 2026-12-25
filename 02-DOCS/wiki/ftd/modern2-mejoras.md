@@ -215,6 +215,104 @@ errors. Captura `cap_f6_lectura.png`.
 
 ---
 
+## ACCESIBILIDAD Y VISUAL — ronda 2 (2026-12-25)
+
+> Origen: re-análisis pedido por el usuario. Método: `tests/a11y_audit.py`
+> (axe-core, WCAG 2.1 A/AA, 62 plantillas × 3 temas + hoja de Ajustes),
+> lectura de `modern.css`/`modern.js`/`web_trf_parser.js` y capturas a
+> 380×844. Línea base: **80 violaciones distintas** (69 `label`, 6
+> `label-content-name-mismatch`, 3 `aria-hidden-focus`, 2 `color-contrast`).
+> Cada ítem se marca ✅ con su prueba observada.
+
+### A1. `?token=` deja la página muerta (bug)
+**Problema:** `modern.js` declara `var history = []` (breadcrumb N4), que
+tapa `window.history`; `getToken()` llama a `history.replaceState` → TypeError
+→ nunca se llama a `connect()`. Con token de acceso en la URL la vista no
+conecta.
+**Desarrollo:** usar `window.history.replaceState`.
+**Criterio:** abrir `/modern2?token=x` conecta, sin errores de página, y la
+URL queda sin el token.
+
+### A2. Campos sin nombre accesible + etiqueta que enfoca su campo
+**Problema:** 23 inputs en 10 plantillas (rangos D/H de s_invent y
+s_ubcfiltros, celdas de registro de s_entlin/s_tramer…) no tienen nombre:
+un lector de pantalla dice solo "cuadro de edición". Además la etiqueta
+visible es un `<span>`: tocarla no enfoca el campo.
+**Desarrollo:** `createInput` siempre pone `aria-label` (etiqueta + sub
+"D"/"H"; sin etiqueta: "Campo fila N"). La etiqueta de un par pasa a
+`<label for>`: tocarla enfoca el campo (diana táctil mayor con guantes).
+**Criterio:** regla `label` de axe = 0 en las 62 plantillas; tap en la
+etiqueta enfoca su input.
+
+### A3. Contraste y tokens rotos
+**Problema:** `.m-sub` (D/H, SGA) usa `--accent` amarillo sobre blanco en
+los temas Claro y Sol: contraste 1.61 (mínimo 4.5). `.m-sn-btn` usa
+`var(--border)`, token que no existe, y verdes/rojos fijos que no siguen el
+tema. `.m-input[readonly]` baja la opacidad a .6 (texto ilegible sin
+conexión). Separadores del breadcrumb en `--line` (casi invisibles).
+**Desarrollo:** `.m-sub` → `--accent-strong`; S/N con `--line`, `--ok`,
+`--danger`; readonly sin opacidad, con borde discontinuo; separadores en
+`--muted`.
+**Criterio:** regla `color-contrast` de axe = 0 en los 3 temas.
+
+### A4. Teclado proxy y botones A−/A+
+**Problema:** el input oculto que abre el teclado tiene `aria-hidden` pero
+recibe foco (el lector de pantalla queda "en ningún sitio"). `A−`/`A+`
+tienen un `aria-label` que no contiene el texto visible (falla control por
+voz, WCAG 2.5.3).
+**Desarrollo:** proxy con `aria-label="Teclado del terminal"` y
+`tabindex=-1`, sin `aria-hidden`. A−/A+: el nombre empieza por el texto
+visible.
+**Criterio:** reglas `aria-hidden-focus` y `label-content-name-mismatch` = 0.
+
+### A5. Ajustes y escáner como diálogos modales reales
+**Problema:** la hoja de Ajustes es un `<aside>`: con ella abierta el foco
+(Tab, lector de pantalla) se escapa al formulario de detrás, y al cerrar el
+foco se pierde. El escáner no mueve el foco a «Cancelar».
+**Desarrollo:** `role="dialog"` + `aria-modal`; `inert` en barra superior,
+pantalla y teclas mientras está abierta; al cerrar, foco al botón que la
+abrió. Escáner: foco en «Cancelar» al abrir.
+**Criterio:** con Ajustes abierto, Tab nunca sale de la hoja; al cerrar,
+`document.activeElement` es `#settings-open`.
+
+### A6. Anuncios para lector de pantalla
+**Problema:** `<main aria-live="polite">` se repinta entero en cada
+snapshot: el lector relee toda la pantalla con cada eco del host. El aviso
+«Conexión perdida» no es `alert`. Las listas usan `role="listbox"` con
+botones dentro (ARIA inválido).
+**Desarrollo:** quitar `aria-live` de `<main>`; región `status` oculta que
+anuncia solo el título cuando cambia de pantalla (el mensaje del host ya es
+`role="alert"`); `#offline` → `role="alert"`; listas → `role="group"` con
+nombre, fila actual con `aria-current`.
+**Criterio:** `#screen` sin `aria-live`; al cambiar de título la región
+contiene «Pantalla: <título>»; axe sin violaciones ARIA en listas.
+
+### A7. Preferencias del sistema
+**Problema:** en Windows «contraste alto» (`forced-colors`) el campo activo
+y la fila seleccionada solo se distinguen por un fondo que el sistema
+elimina. El scroll con flechas es siempre animado aunque el usuario pida
+menos movimiento.
+**Desarrollo:** bloque `@media (forced-colors: active)` con borde
+`Highlight`; `scrollBy` instantáneo con `prefers-reduced-motion`.
+**Criterio:** emulando `forced-colors`, el campo activo tiene borde de 3px
+distinto del resto; con reduced-motion el scroll no anima.
+
+### A8. Pulido visual de Ajustes
+**Problema:** «Modo lectura· texto grande…» pegado y con estilo inline;
+«Tamaño de texto» parte en dos líneas; las notas largas («Este navegador no
+lee códigos…») estrechan la fila.
+**Desarrollo:** notas `<small>` en su propia línea bajo la etiqueta; sin
+estilos inline; etiqueta de ajuste sin partir cuando cabe.
+**Criterio:** captura de Ajustes a 380×844: cada ajuste en una línea, notas
+debajo.
+
+**Descartado en esta ronda (con motivo):** seguir `prefers-color-scheme`
+para el tema inicial — AGENTS.md fija Oscuro por defecto y la clave se
+comparte con `/` y `/modern`. Enlace «saltar al contenido» — la página es
+una sola pantalla sin navegación previa al contenido.
+
+---
+
 ## Orden propuesto de implementación
 
 1. ~~C1 (tema sol)~~ ✅ hecho.

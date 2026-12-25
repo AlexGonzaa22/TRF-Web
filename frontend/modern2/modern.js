@@ -166,7 +166,7 @@
         token = params.get("token");
         if (token) {
             save("rf_token", token);
-            history.replaceState(null, "", location.pathname + (rawMode ? "?raw" : ""));
+            window.history.replaceState(null, "", location.pathname + (rawMode ? "?raw" : ""));
         } else {
             token = load("rf_token", null);
         }
