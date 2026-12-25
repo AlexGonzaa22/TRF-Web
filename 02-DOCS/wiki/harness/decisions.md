@@ -14,3 +14,5 @@
 - **ESC en pantalla completa: app Android WebView** en vez de flags de Chrome (no funcionó) o PWA (requiere HTTPS). Spec aprobada `sdd/specs/android-webview-app.md`; Atrás/ESC corto = ESC, mantener = cambiar URL.
 - **Layout /modern: una fila de plantilla = una línea**, etiqueta a la izquierda y campo a la derecha, ancho por columnas del host. **Reemplaza** la decisión 2026-12-04 "stacked label-over-field". Validado en host real 2026-12-24.
 - **Reparto de vistas:** esta línea de trabajo (Claude) solo toca `/modern`; `/modern2` es de otra sesión (qwen4).
+
+- **2026-12-25 — Reparto de vistas (cambia la entrada anterior):** el usuario indica que Claude pasa a trabajar en `/modern2`. Antes de editar, `git pull` de `main`: qwen4 también ha subido cambios ahí.

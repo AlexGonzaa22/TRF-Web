@@ -144,7 +144,7 @@ RF Web Bridge exposes a warehouse RF application running over Telnet through a b
 - `frontend/modern/web_trf_parser.js` — `classify()` picks the screen kind (`menu`/`list`/`form` by prefix; prefix-less: `pointer` for `->` rows, `prompt` for login/password at the cursor, `form` if fields, else `terminal`) and `render()` builds the DOM for it. Pure helpers are covered by `tests/parser_selftest.js`.
 - `frontend/modern/rf-scanner.js` — camera barcode reader via native `BarcodeDetector` (secure context only).
 - `frontend/modern/modern.css` — self-contained v2 styles and tokens (dark/light), 52px touch targets.
-- `frontend/modern2/` — `/modern2`, template-driven copy of `/modern` (WMB templates in `tests/plantillas/wmb/`). Owned by another session; do not edit from here.
+- `frontend/modern2/` — `/modern2`, template-driven copy of `/modern` (WMB templates in `tests/plantillas/wmb/`). Since 2026-12-25 Claude works here too (user instruction); pull `main` first, another session (qwen4) has also committed to it.
 - `android/` — Kotlin WebView app for RF terminals (Zebra): saved server URL, hidden system bars, Back/ESC short = ESC to host, held ≥800 ms = change URL. Built by `.github/workflows/android.yml` (artifact `TerminalRF-apk`). Spec: `02-DOCS/wiki/sdd/specs/android-webview-app.md`.
 - `install-linux.sh` — Linux server installer: venv, `/etc/trf-web.env` (mode 600, random token), systemd unit `trf-web`, firewall, health check.
 - `frontend/manifest.json`, `frontend/icon.svg` — install-to-home-screen metadata.
@@ -257,7 +257,7 @@ Use the Python version installed on the machine in place of `3.12` if different.
 ## Safe-edit conventions and gotchas
 
 - Never edit `frontend/velocity_table_pares.js`. It is the operational Velocity-for-Android customization and must remain compatible. Make browser-specific behavior changes in `velocity-shim.js`, `app.js`, or `style.css`.
-- Keep the legacy script order in `frontend/index.html`: shim first, Velocity customization second, `rf-operator.js` then the app client last. `/modern` uses `modern.html` and must not load either Velocity file. `frontend/modern2/` belongs to another session: do not edit it from here.
+- Keep the legacy script order in `frontend/index.html`: shim first, Velocity customization second, `rf-operator.js` then the app client last. `/modern` uses `modern.html` and must not load either Velocity file.
 - Keep both pages on the same origin and reuse `rf_session_id` in `sessionStorage`; renderer navigation should not create a new Telnet session.
 - Keep wire message types compatible: `screen` from server; `text`, `key`, and `raw` from browser. Coordinate key names with `KEYMAP` in `backend/main.py`.
 - Preserve the server's single Telnet connection per retained session; do not reconnect Telnet merely because a WebSocket temporarily disconnects. Keep shutdown cleanup immediate.
