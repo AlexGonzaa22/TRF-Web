@@ -89,9 +89,10 @@
     proxyInput.setAttribute("autocomplete", "off");
     proxyInput.setAttribute("autocorrect", "off");
     proxyInput.spellcheck = false;
-    proxyInput.setAttribute("aria-hidden", "true");
+    proxyInput.setAttribute("aria-label", "Teclado del terminal"); // A4: focusable, so never aria-hidden
+    proxyInput.tabIndex = -1;
     proxyInput.className = "m-proxy";
-    document.body.appendChild(proxyInput);
+    keybar.appendChild(proxyInput); // inside a landmark (position: fixed, off-screen)
 
     // ------------------------------------------------------- send + conn state
     var gateActive = false; // fail-safe: only "connected" opens it
@@ -224,6 +225,9 @@
             onScan: prefs.scanField && RFScanner.supported() ? openScanner : null
         }) || "raw";
         document.title = titleEl.textContent + " · Terminal RF";
+        // A6: announce the screen once per change, not every repaint.
+        var announce = "Pantalla: " + titleEl.textContent;
+        if ($("sr-status").textContent !== announce) $("sr-status").textContent = announce;
         updateKeybar();
         updateCrumbs(titleEl.textContent);
         if (!gateActive) toggleHostControls(false);
@@ -333,7 +337,7 @@
     }
 
     function scrollByPixels(delta) {
-        root.scrollBy({ top: delta, behavior: "smooth" });
+        root.scrollBy({ top: delta, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         return true;
     }
 
@@ -360,6 +364,7 @@
         if (connState !== "connected") { showToast("Sin conexión con el terminal"); return; }
         var field = target || root.querySelector("input.is-active") || editableInputs()[0] || null;
         RFScanner.open(scannerUi, function (code) { deliverScan(code, field); }, showToast);
+        if (!scannerUi.root.hidden) $("scanner-close").focus(); // A5
     }
 
     $("scanner-close").addEventListener("click", function () { RFScanner.close(); });
@@ -390,16 +395,27 @@
 
     // ---------------------------------------------------------- settings sheet
     function sheetOpen() { return !sheet.hidden; }
+    // A5 — modal: everything behind the sheet is inert while it is open, and
+    // closing returns focus to where it was (the field) or to the opener.
+    var sheetReturn = null;
+    function setSheet(open) {
+        sheet.hidden = !open;
+        backdrop.hidden = !open;
+        $("settings-open").setAttribute("aria-expanded", String(open));
+        [document.querySelector(".m-topbar"), root, keybar].forEach(function (n) { n.inert = open; });
+    }
     function openSheet() {
-        sheet.hidden = false;
-        backdrop.hidden = false;
-        $("settings-open").setAttribute("aria-expanded", "true");
+        // A tap focuses the opener first: then fall back to the host's active field.
+        sheetReturn = document.activeElement === $("settings-open") ? null : document.activeElement;
+        setSheet(true);
         $("settings-close").focus();
     }
     function closeSheet() {
-        sheet.hidden = true;
-        backdrop.hidden = true;
-        $("settings-open").setAttribute("aria-expanded", "false");
+        if (!sheetOpen()) return;
+        setSheet(false);
+        var back = sheetReturn && sheetReturn.isConnected && sheetReturn !== document.body
+            ? sheetReturn : (latestSnapshot && focusTarget(latestSnapshot)) || $("settings-open");
+        back.focus();
     }
     $("settings-open").addEventListener("click", function () { sheetOpen() ? closeSheet() : openSheet(); });
     $("settings-close").addEventListener("click", closeSheet);
@@ -635,7 +651,7 @@
     document.addEventListener("keydown", function (event) {
         var target = event.target;
         var isProxy = target === proxyInput;
-        var inUi = target && target.closest && target.closest("#settings, .m-topbar, #scanner");
+        var inUi = target && target.closest && target.closest("#settings, #scanner");
         var isTextField = target && target.tagName === "INPUT" && !isProxy && !inUi;
 
         if (event.key === "Escape" && RFScanner.isOpen()) { RFScanner.close(); event.preventDefault(); return; }

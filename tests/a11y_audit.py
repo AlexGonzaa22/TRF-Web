@@ -30,6 +30,50 @@ RUN = """async (ctx) => {
 }"""
 
 
+def behaviour(page, base):
+    """A1/A2/A5/A6/A7 acceptance checks that axe cannot see. Returns failures."""
+    bad = []
+
+    def check(name, ok):
+        if not ok:
+            bad.append(name)
+
+    js = page.evaluate
+    # A2: tapping a label focuses its field
+    js("document.activeElement.blur()")
+    page.locator("label.m-label[for]").first.click()
+    check("A2 label tap focuses its field",
+          js("document.activeElement.id === document.querySelector('label.m-label[for]').htmlFor"))
+    # A5: modal sheet — background inert, Tab stays inside, focus returns
+    page.click("#settings-open")
+    check("A5 background inert", js("document.getElementById('screen').inert && document.getElementById('keybar').inert"))
+    for _ in range(60):
+        page.keyboard.press("Tab")
+        # body = focus left to the browser chrome, as with a native <dialog>
+        if not js("document.activeElement === document.body || document.getElementById('settings').contains(document.activeElement)"):
+            check("A5 Tab stays in the sheet", False)
+            break
+    page.keyboard.press("Escape")
+    check("A5 focus returns on close", js("document.activeElement.classList.contains('is-active')") and
+          not js("document.getElementById('screen').inert"))
+    # A6: no whole-screen live region; title announced once
+    check("A6 main is not aria-live", not js("document.getElementById('screen').hasAttribute('aria-live')"))
+    check("A6 title announced", js("document.getElementById('sr-status').textContent.startsWith('Pantalla: ')"))
+    # A7: forced colors keeps the active field distinguishable
+    page.emulate_media(forced_colors="active")
+    widths = js("[...document.querySelectorAll('.m-input')].map(i => i.classList.contains('is-active') + ':' + getComputedStyle(i).outlineStyle)")
+    check("A7 forced-colors outline only on the active field", "true:solid" in widths and "false:solid" not in widths)
+    page.emulate_media(forced_colors="none")
+    # A1: an access token in the URL must not kill the page
+    page.goto(base + "?token=x", wait_until="networkidle")
+    try:
+        page.wait_for_function("document.getElementById('conn').dataset.state === 'connected'", timeout=5000)
+    except Exception:
+        check("A1 ?token= connects", False)
+    check("A1 token removed from the URL", "token" not in page.url)
+    return bad
+
+
 def main():
     args = sys.argv[1:]
     if "--axe" not in args:
@@ -55,6 +99,7 @@ def main():
                                    has_touch=True, is_mobile=True).new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         sheet_done = False
+        behaved = None
         for template in templates:
             host = subprocess.Popen([f"{VENV}/bin/python", "tests/fakehost.py", str(fake_port), "--show", template],
                                     cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
@@ -77,6 +122,8 @@ def main():
                         record(theme, "AJUSTES", page.evaluate(RUN, "#settings"))
                         page.click("#settings-close")
                 sheet_done = True
+                if behaved is None and page.locator("label.m-label[for]").count() and page.locator(".m-input.is-active").count():
+                    behaved = behaviour(page, f"http://127.0.0.1:{web_port}/modern2")
                 print(".", end="", flush=True)
             finally:
                 for p in (web, host):
@@ -94,8 +141,13 @@ def main():
         print(f"{rule:28} {theme:5} {target[:60]:60} x{len(where):<3} {where[0]}  | {msg}")
     if errors:
         print(f"PAGE ERRORS: {errors[:3]}")
-    print(f"\nRESULT: {len(found)} distinct violation(s) over {len(templates)} template(s)")
-    return 1 if found or errors else 0
+    for name in behaved or []:
+        print(f"FAIL behaviour: {name}")
+    if behaved is None:
+        print("FAIL behaviour: no template with a labeled active field — checks did not run")
+    print(f"\nRESULT: {len(found)} distinct violation(s) over {len(templates)} template(s); "
+          f"behaviour {'not run' if behaved is None else str(len(behaved)) + ' failure(s)'}")
+    return 1 if found or errors or behaved != [] else 0
 
 
 if __name__ == "__main__":

@@ -188,8 +188,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     font: inherit;
 }
 .m-crumb.is-current { color: var(--text); font-weight: 750; }
-.m-crumb-sep { flex: 0 0 auto; color: var(--line); }
-.m-crumb-more { color: var(--line); }
+.m-crumb-sep { flex: 0 0 auto; color: var(--muted); }
+.m-crumb-more { color: var(--muted); }
 
 .m-title {
     flex: 1;
@@ -393,7 +393,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     content: "▸ ";
     color: var(--accent-strong);
 }
-.m-input[readonly] { opacity: .6; }
+/* A3: read-only (offline) stays readable — shape, not opacity, marks it. */
+.m-input[readonly] { border-style: dashed; }
 /* C2 — host error (@ footer): every editable input gets a red 3px border
    until the next clean snapshot — the error is visible even when the
    operator is not reading the banner. */
@@ -416,7 +417,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-suffix { align-self: center; font-weight: 700; color: var(--muted); }
 
 /* Sub-label next to the main one: "Zona" + "D" (D/H range pairs) */
-.m-sub { align-self: center; font-weight: 700; color: var(--accent); margin-left: 2px; }
+/* A3: accent-strong, not accent — yellow on white is 1.6:1 in light/sun. */
+.m-sub { align-self: center; font-weight: 700; color: var(--accent-strong); margin-left: 2px; }
 
 /* S/N confirmation pair (Recepcionar(S/N), Confirmar(S/N) ...) */
 .m-sn { display: flex; gap: 8px; }
@@ -428,14 +430,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     min-width: 56px;
     min-height: 48px;
     border-radius: 10px;
-    border: 2px solid var(--border);
+    border: 2px solid var(--line);
     background: var(--surface);
     color: var(--text);
     font-size: 1.15rem;
     font-weight: 800;
 }
-.m-sn-btn.is-yes { border-color: #2e9e5b; color: #2e9e5b; }
-.m-sn-btn.is-no { border-color: #c0564f; color: #c0564f; }
+.m-sn-btn.is-yes { border-color: var(--ok); color: var(--ok); }
+.m-sn-btn.is-no { border-color: var(--danger); color: var(--danger); }
 .m-sn-btn:active { transform: scale(.97); }
 
 /* Group row with a head label ("Envase [   ]-[          ]", "Pasillo D[ ] / H[ ]"):
@@ -773,7 +775,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     min-height: var(--tap);
     font-weight: 650;
 }
-.m-setting small { font-weight: 500; color: var(--muted); }
+/* A8: notes sit on their own line under the label instead of squeezing it. */
+.m-setting > span, .m-row-btn > span { display: flex; flex-direction: column; min-width: 0; }
+.m-setting small, .m-row-btn small { font-size: .78rem; font-weight: 500; color: var(--muted); }
 .m-setting input[type="checkbox"] { width: 28px; height: 28px; accent-color: var(--accent); flex: 0 0 auto; }
 .m-seg { display: inline-flex; align-items: center; gap: 4px; }
 .m-seg button, .m-seg output {
@@ -787,7 +791,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     background: var(--surface-2);
     font-weight: 750;
 }
-.m-seg output { border-color: transparent; background: transparent; min-width: 52px; }
+.m-seg output { border-color: transparent; background: transparent; min-width: 44px; padding: 0 2px; }
 .m-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
 .m-fkeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .m-fkeys button {
@@ -876,6 +880,20 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     pointer-events: none;
 }
 .m-toast[hidden] { display: none; }
+
+/* A6: screen-reader-only status ("Pantalla: <titulo>"). */
+.m-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* A7: Windows high contrast drops backgrounds — keep the active field, the
+   selected row and the pressed segment distinguishable by border. */
+@media (forced-colors: active) {
+    .m-input.is-active, .m-list-row.is-selected, .m-seg button[aria-pressed="true"] {
+        border-color: Highlight;
+        outline: 3px solid Highlight;
+        outline-offset: -1px;
+    }
+    .m-conn-dot { forced-color-adjust: none; }
+}
 
 /* Off-screen input that opens the soft keyboard when no field is on screen. */
 .m-proxy {

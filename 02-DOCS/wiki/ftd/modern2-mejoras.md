@@ -224,7 +224,7 @@ errors. Captura `cap_f6_lectura.png`.
 > `label-content-name-mismatch`, 3 `aria-hidden-focus`, 2 `color-contrast`).
 > Cada ítem se marca ✅ con su prueba observada.
 
-### A1. `?token=` deja la página muerta (bug)
+### A1. `?token=` deja la página muerta (bug) ✅ (2026-12-25)
 **Problema:** `modern.js` declara `var history = []` (breadcrumb N4), que
 tapa `window.history`; `getToken()` llama a `history.replaceState` → TypeError
 → nunca se llama a `connect()`. Con token de acceso en la URL la vista no
@@ -232,8 +232,9 @@ conecta.
 **Desarrollo:** usar `window.history.replaceState`.
 **Criterio:** abrir `/modern2?token=x` conecta, sin errores de página, y la
 URL queda sin el token.
+**Verificado:** `a11y_audit.py` comportamiento: `/modern2?token=x` llega a `connected`, URL sin token, 0 errores de página.
 
-### A2. Campos sin nombre accesible + etiqueta que enfoca su campo
+### A2. Campos sin nombre accesible + etiqueta que enfoca su campo ✅ (2026-12-25)
 **Problema:** 23 inputs en 10 plantillas (rangos D/H de s_invent y
 s_ubcfiltros, celdas de registro de s_entlin/s_tramer…) no tienen nombre:
 un lector de pantalla dice solo "cuadro de edición". Además la etiqueta
@@ -243,8 +244,9 @@ visible es un `<span>`: tocarla no enfoca el campo.
 `<label for>`: tocarla enfoca el campo (diana táctil mayor con guantes).
 **Criterio:** regla `label` de axe = 0 en las 62 plantillas; tap en la
 etiqueta enfoca su input.
+**Verificado:** axe `label` 69 → 0 en 62 plantillas × 3 temas; tap en `label.m-label[for]` deja el foco en su input.
 
-### A3. Contraste y tokens rotos
+### A3. Contraste y tokens rotos ✅ (2026-12-25)
 **Problema:** `.m-sub` (D/H, SGA) usa `--accent` amarillo sobre blanco en
 los temas Claro y Sol: contraste 1.61 (mínimo 4.5). `.m-sn-btn` usa
 `var(--border)`, token que no existe, y verdes/rojos fijos que no siguen el
@@ -254,8 +256,9 @@ conexión). Separadores del breadcrumb en `--line` (casi invisibles).
 `--danger`; readonly sin opacidad, con borde discontinuo; separadores en
 `--muted`.
 **Criterio:** regla `color-contrast` de axe = 0 en los 3 temas.
+**Verificado:** axe `color-contrast` 2 → 0 (Claro y Sol); captura s_invent en Claro: D/H en negro.
 
-### A4. Teclado proxy y botones A−/A+
+### A4. Teclado proxy y botones A−/A+ ✅ (2026-12-25)
 **Problema:** el input oculto que abre el teclado tiene `aria-hidden` pero
 recibe foco (el lector de pantalla queda "en ningún sitio"). `A−`/`A+`
 tienen un `aria-label` que no contiene el texto visible (falla control por
@@ -264,8 +267,9 @@ voz, WCAG 2.5.3).
 `tabindex=-1`, sin `aria-hidden`. A−/A+: el nombre empieza por el texto
 visible.
 **Criterio:** reglas `aria-hidden-focus` y `label-content-name-mismatch` = 0.
+**Verificado:** axe `aria-hidden-focus` 3 → 0 y `label-content-name-mismatch` 6 → 0. El proxy vive ahora dentro de `#keybar` (landmark).
 
-### A5. Ajustes y escáner como diálogos modales reales
+### A5. Ajustes y escáner como diálogos modales reales ✅ (2026-12-25)
 **Problema:** la hoja de Ajustes es un `<aside>`: con ella abierta el foco
 (Tab, lector de pantalla) se escapa al formulario de detrás, y al cerrar el
 foco se pierde. El escáner no mueve el foco a «Cancelar».
@@ -274,8 +278,9 @@ pantalla y teclas mientras está abierta; al cerrar, foco al botón que la
 abrió. Escáner: foco en «Cancelar» al abrir.
 **Criterio:** con Ajustes abierto, Tab nunca sale de la hoja; al cerrar,
 `document.activeElement` es `#settings-open`.
+**Verificado:** con Ajustes abierto `#screen` y `#keybar` están `inert` y 60 Tab no salen de la hoja; al cerrar con Escape el foco vuelve al campo activo del host (no al botón: un tap enfoca antes el botón, y con el foco en un campo el teclado físico sigue escribiendo). El contenedor pasó de `<aside>` a `<div role="dialog">` (axe `aria-allowed-role`). `.m-topbar` salió de la lista `inUi` del keydown: un botón de la barra con foco ya no se traga las teclas del host.
 
-### A6. Anuncios para lector de pantalla
+### A6. Anuncios para lector de pantalla ✅ (2026-12-25)
 **Problema:** `<main aria-live="polite">` se repinta entero en cada
 snapshot: el lector relee toda la pantalla con cada eco del host. El aviso
 «Conexión perdida» no es `alert`. Las listas usan `role="listbox"` con
@@ -286,8 +291,9 @@ anuncia solo el título cuando cambia de pantalla (el mensaje del host ya es
 nombre, fila actual con `aria-current`.
 **Criterio:** `#screen` sin `aria-live`; al cambiar de título la región
 contiene «Pantalla: <título>»; axe sin violaciones ARIA en listas.
+**Verificado:** `#screen` sin `aria-live`; `#sr-status` = «Pantalla: <título>»; listas `role="group"`; `#offline` `role="alert"`.
 
-### A7. Preferencias del sistema
+### A7. Preferencias del sistema ✅ (2026-12-25)
 **Problema:** en Windows «contraste alto» (`forced-colors`) el campo activo
 y la fila seleccionada solo se distinguen por un fondo que el sistema
 elimina. El scroll con flechas es siempre animado aunque el usuario pida
@@ -296,8 +302,9 @@ menos movimiento.
 `Highlight`; `scrollBy` instantáneo con `prefers-reduced-motion`.
 **Criterio:** emulando `forced-colors`, el campo activo tiene borde de 3px
 distinto del resto; con reduced-motion el scroll no anima.
+**Verificado:** emulando `forced-colors: active`, solo el `.m-input.is-active` tiene `outline: solid`. El scroll sin animación con reduced-motion no tiene test (una línea, `matchMedia`).
 
-### A8. Pulido visual de Ajustes
+### A8. Pulido visual de Ajustes ✅ (2026-12-25)
 **Problema:** «Modo lectura· texto grande…» pegado y con estilo inline;
 «Tamaño de texto» parte en dos líneas; las notas largas («Este navegador no
 lee códigos…») estrechan la fila.
@@ -305,6 +312,12 @@ lee códigos…») estrechan la fila.
 estilos inline; etiqueta de ajuste sin partir cuando cabe.
 **Criterio:** captura de Ajustes a 380×844: cada ajuste en una línea, notas
 debajo.
+**Verificado:** captura de Ajustes a 380×844: «Tamaño de texto» en una línea, nota de «Modo lectura» y de cámara bajo su etiqueta, sin estilos inline.
+
+**Cierre de la ronda:** `tests/a11y_audit.py` → 0 violaciones axe (antes
+80) y 0 fallos de comportamiento; `tests/touch_audit.py` → todas las dianas
+≥ 48px; `tests/android_esc.js` OK en `/modern` y `/modern2`. Sin validar en
+el host real ni con un lector de pantalla real (TalkBack).
 
 **Descartado en esta ronda (con motivo):** seguir `prefers-color-scheme`
 para el tema inicial — AGENTS.md fija Oscuro por defecto y la clave se
