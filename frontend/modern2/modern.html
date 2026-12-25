@@ -24,9 +24,10 @@
         </button>
     </header>
 
-    <main id="screen" class="m-screen" aria-live="polite"></main>
+    <main id="screen" class="m-screen"></main>
+    <div id="sr-status" class="m-sr" role="status"></div>
 
-    <div id="offline" class="m-offline" hidden>
+    <div id="offline" class="m-offline" role="alert" hidden>
         <strong>Conexión perdida</strong>
         <span>Reconectando con el terminal… No escribas hasta que vuelva.</span>
     </div>
@@ -39,9 +40,9 @@
         <button type="button" class="m-key is-primary" data-key="ENTER">Aceptar<small>ENTER</small></button>
     </nav>
 
-    <aside id="settings" class="m-sheet" hidden aria-label="Ajustes">
+    <div id="settings" class="m-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div class="m-sheet-head">
-            <h2>Ajustes</h2>
+            <h2 id="settings-title">Ajustes</h2>
             <button id="settings-close" class="m-icon-btn" type="button" aria-label="Cerrar ajustes">✕</button>
         </div>
 
@@ -70,12 +71,12 @@
             <div class="m-setting">
                 <span>Tamaño de texto</span>
                 <div class="m-seg" role="group" aria-label="Tamaño de texto">
-                    <button type="button" id="text-smaller" aria-label="Texto más pequeño">A−</button>
+                    <button type="button" id="text-smaller" aria-label="A− texto más pequeño">A−</button>
                     <output id="text-size">100%</output>
-                    <button type="button" id="text-larger" aria-label="Texto más grande">A+</button>
+                    <button type="button" id="text-larger" aria-label="A+ texto más grande">A+</button>
                 </div>
             </div>
-            <button type="button" class="m-row-btn" id="preset-reading">Modo lectura<small style="font-weight:500;color:var(--muted)"> · texto grande + tema claro</small></button>
+            <button type="button" class="m-row-btn" id="preset-reading"><span>Modo lectura<small>texto grande + tema claro</small></span></button>
             <label class="m-setting"><span>Mantener pantalla encendida</span><input type="checkbox" id="opt-wakelock"></label>
             <button type="button" class="m-row-btn" id="fullscreen">Pantalla completa</button>
         </section>
@@ -97,7 +98,7 @@
         </section>
 
         <p class="m-about" id="about">Terminal RF</p>
-    </aside>
+    </div>
     <div id="sheet-backdrop" class="m-backdrop" hidden></div>
 
     <div id="scanner" class="m-scanner" hidden role="dialog" aria-modal="true" aria-label="Escáner de códigos">

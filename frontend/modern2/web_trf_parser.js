@@ -60,6 +60,12 @@
         return e;
     }
 
+    // V4: a <dato> the host has not filled yet shows a muted dash.
+    function valueEl(cls, value) {
+        var text = String(value || "").trim();
+        return el("div", cls + (text ? "" : " is-empty"), text || "—");
+    }
+
     function rowText(rows, index, cols) {
         return String(rows[index] || "").slice(0, cols || COLS);
     }
@@ -316,6 +322,11 @@
         return { type: "text", text: value.indexOf(host) === 0 ? value.slice(host.length) : value, submit: true };
     }
 
+    // Accessible name of a field: its label plus the range sub-label ("Zona H").
+    function fieldName(label, sub) {
+        return [label, sub].filter(Boolean).join(" ");
+    }
+
     function createInput(token, rowIndex, label, ctx) {
         var field = el("input", "m-input");
         field.type = "text";
@@ -330,7 +341,9 @@
         field.dataset.row = String(rowIndex);
         field.dataset.col = String(token.start);
         field.style.setProperty("--chars", String(token.width));
-        if (label) field.setAttribute("aria-label", label);
+        // A2: every field has an accessible name and an id its <label> points to.
+        field.id = "f" + rowIndex + "_" + token.start;
+        field.setAttribute("aria-label", label || "Campo fila " + (rowIndex + 1));
         // F1 — contextual soft keyboard: date shape / date or lot label →
         // numeric or uppercase keyboard; placeholder shows the expected shape.
         // The numeric hints obey the "Teclado numérico" setting; the date
@@ -364,25 +377,28 @@
         // Show the label when the pair has its own, or when it was borrowed
         // from a standalone "Codigo:" line (continuations hide it instead).
         var showLabel = pair.label && (!pair.inherited || standalone);
-        if (showLabel) box.appendChild(el("span", "m-label", pair.label));
-        if (pair.sub) box.appendChild(el("span", "m-sub", pair.sub));
-        var line = el("div", "m-pair-line");
         var isSN = pair.field.type === "input" && pair.field.width <= 2 &&
             SN_LABEL_RE.test(pair.label || "");
+        // A2: a real <label for> on editable pairs — tapping it focuses the field.
+        var lab = showLabel ? el(pair.field.type === "input" && !isSN ? "label" : "span", "m-label", pair.label) : null;
+        if (lab) box.appendChild(lab);
+        if (pair.sub) box.appendChild(el("span", "m-sub", pair.sub));
+        var line = el("div", "m-pair-line");
         if (pair.field.type === "data") {
             if (pair.inherited && !standalone) {
                 // Continuation row (the bare "<name>" under "Proveedor <code>"):
                 // stacked under the labeled value, without repeating the label.
-                line.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+                line.appendChild(valueEl("m-value m-value-cont", pair.field.value));
                 box.classList.add("is-data", "is-continuation");
             } else {
-                line.appendChild(el("div", "m-value", pair.field.value.trim() || "—"));
+                line.appendChild(valueEl("m-value", pair.field.value));
                 box.classList.add("is-data");
             }
         } else if (isSN) {
             line.appendChild(createSNControl(pair, rowIndex, ctx));
         } else {
-            var input = createInput(pair.field, rowIndex, pair.label, ctx);
+            var input = createInput(pair.field, rowIndex, fieldName(pair.label, pair.sub), ctx);
+            if (lab) lab.htmlFor = input.id;
             line.appendChild(input);
             if (ctx.onScan) {
                 var scan = el("button", "m-scan-btn");
@@ -438,7 +454,7 @@
         row.appendChild(box);
         var values = el("div", "m-group-values");
         conts.forEach(function (pair) {
-            values.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+            values.appendChild(valueEl("m-value m-value-cont", pair.field.value));
         });
         row.appendChild(values);
         return row;
@@ -451,7 +467,7 @@
         row.dataset.row = String(rowIndex);
         var values = el("div", "m-group-values");
         conts.forEach(function (pair) {
-            values.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+            values.appendChild(valueEl("m-value m-value-cont", pair.field.value));
         });
         row.appendChild(values);
         return row;
@@ -463,7 +479,7 @@
     function createRecordCell(pair, rowIndex, ctx) {
         var box = el("div", "m-pair m-record-cell");
         if (pair.field.type === "data") {
-            box.appendChild(el("div", "m-value", pair.field.value.trim() || "—"));
+            box.appendChild(valueEl("m-value", pair.field.value));
             box.classList.add("is-data");
         } else {
             var input = createInput(pair.field, rowIndex, "", ctx);
@@ -627,11 +643,13 @@
                 // overflows (min-width:0 everywhere).
                 var grp = el("div", "m-row m-group-row");
                 grp.dataset.row = String(Number(head.field.row || 0));
-                if (head.label) grp.appendChild(el("span", "m-label", head.label));
+                var glab = head.label ? el("label", "m-label", head.label) : null;
+                if (glab) grp.appendChild(glab);
                 if (head.sub) grp.appendChild(el("span", "m-sub", head.sub));
                 var gline = el("div", "m-pair-line m-group-line");
                 gline.style.setProperty("--w", String(head.field.width));
-                var ginput = createInput(head.field, Number(head.field.row || 0), head.label, ctx);
+                var ginput = createInput(head.field, Number(head.field.row || 0), fieldName(head.label, head.sub), ctx);
+                if (glab) glab.htmlFor = ginput.id;
                 gline.appendChild(ginput);
                 inputs.slice(1).forEach(function (pair) {
                     // Sibling input on the same row ("H[   ]", "-[      ]"):
@@ -639,14 +657,14 @@
                     var sib = el("span", "m-pair-line m-pair-line-sib");
                     sib.style.setProperty("--w", String(pair.field.width));
                     if (pair.sub) sib.appendChild(el("span", "m-sub", pair.sub));
-                    sib.appendChild(createInput(pair.field, Number(head.field.row || 0), pair.label, ctx));
+                    sib.appendChild(createInput(pair.field, Number(head.field.row || 0), fieldName(pair.label || head.label, pair.sub), ctx));
                     gline.appendChild(sib);
                 });
                 grp.appendChild(gline);
                 if (conts.length) {
                     var gvals = el("div", "m-group-values");
                     conts.forEach(function (pair) {
-                        gvals.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+                        gvals.appendChild(valueEl("m-value m-value-cont", pair.field.value));
                     });
                     grp.appendChild(gvals);
                 }
@@ -843,7 +861,8 @@
 
     function renderSelectionList(body, rows, cursor, ctx) {
         var list = el("div", "m-list");
-        list.setAttribute("role", "listbox");
+        list.setAttribute("role", "group"); // A6: buttons inside, not options
+        list.setAttribute("aria-label", "Opciones");
         var cursorRow = cursor && cursor.length > 0 ? Number(cursor[0]) : -1;
         // Lists may run past the default 10-row body when the host fills the
         // screen: render every populated row so long lists scroll, not truncate.
@@ -872,7 +891,8 @@
         if (intro.length) body.appendChild(el("p", "m-lead", intro.join(" ")));
 
         var list = el("div", "m-list");
-        list.setAttribute("role", "listbox");
+        list.setAttribute("role", "group"); // A6: buttons inside, not options
+        list.setAttribute("aria-label", "Opciones");
         for (r = first; r <= end; r++) {
             var text = String(rows[r] || "").replace(/^\s*(->)?\s*/, "").replace(/\s+$/, "");
             list.appendChild(listRow(text, r === marker, listTap(r - first, marker - first, ctx)));
