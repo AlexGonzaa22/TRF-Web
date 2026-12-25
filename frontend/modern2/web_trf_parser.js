@@ -60,6 +60,12 @@
         return e;
     }
 
+    // V4: a <dato> the host has not filled yet shows a muted dash.
+    function valueEl(cls, value) {
+        var text = String(value || "").trim();
+        return el("div", cls + (text ? "" : " is-empty"), text || "—");
+    }
+
     function rowText(rows, index, cols) {
         return String(rows[index] || "").slice(0, cols || COLS);
     }
@@ -382,10 +388,10 @@
             if (pair.inherited && !standalone) {
                 // Continuation row (the bare "<name>" under "Proveedor <code>"):
                 // stacked under the labeled value, without repeating the label.
-                line.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+                line.appendChild(valueEl("m-value m-value-cont", pair.field.value));
                 box.classList.add("is-data", "is-continuation");
             } else {
-                line.appendChild(el("div", "m-value", pair.field.value.trim() || "—"));
+                line.appendChild(valueEl("m-value", pair.field.value));
                 box.classList.add("is-data");
             }
         } else if (isSN) {
@@ -448,7 +454,7 @@
         row.appendChild(box);
         var values = el("div", "m-group-values");
         conts.forEach(function (pair) {
-            values.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+            values.appendChild(valueEl("m-value m-value-cont", pair.field.value));
         });
         row.appendChild(values);
         return row;
@@ -461,7 +467,7 @@
         row.dataset.row = String(rowIndex);
         var values = el("div", "m-group-values");
         conts.forEach(function (pair) {
-            values.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+            values.appendChild(valueEl("m-value m-value-cont", pair.field.value));
         });
         row.appendChild(values);
         return row;
@@ -473,7 +479,7 @@
     function createRecordCell(pair, rowIndex, ctx) {
         var box = el("div", "m-pair m-record-cell");
         if (pair.field.type === "data") {
-            box.appendChild(el("div", "m-value", pair.field.value.trim() || "—"));
+            box.appendChild(valueEl("m-value", pair.field.value));
             box.classList.add("is-data");
         } else {
             var input = createInput(pair.field, rowIndex, "", ctx);
@@ -658,7 +664,7 @@
                 if (conts.length) {
                     var gvals = el("div", "m-group-values");
                     conts.forEach(function (pair) {
-                        gvals.appendChild(el("div", "m-value m-value-cont", pair.field.value.trim() || "—"));
+                        gvals.appendChild(valueEl("m-value m-value-cont", pair.field.value));
                     });
                     grp.appendChild(gvals);
                 }

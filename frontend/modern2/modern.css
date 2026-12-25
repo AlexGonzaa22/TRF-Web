@@ -131,6 +131,17 @@ button { cursor: pointer; touch-action: manipulation; }
 .m-list-row, .m-tile, .m-action { touch-action: pan-y; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
+/* V2: every tappable control answers the press (gloves give no feel). */
+.m-key:active, .m-btn:active, .m-icon-btn:active, .m-action:active, .m-list-row:active,
+.m-scan-btn:active, .m-crumb:active, .m-row-btn:active, .m-fkeys button:active, .m-seg button:active {
+    transform: scale(.97);
+    filter: brightness(.88);
+}
+@media (prefers-reduced-motion: reduce) {
+    .m-key:active, .m-btn:active, .m-icon-btn:active, .m-action:active, .m-list-row:active,
+    .m-scan-btn:active, .m-crumb:active, .m-row-btn:active, .m-fkeys button:active, .m-seg button:active,
+    .m-sn-btn:active { transform: none; }
+}
 
 /* ------------------------------------------------------------------ top bar */
 .m-topbar {
@@ -176,7 +187,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-crumb {
     flex: 0 1 auto;
     min-width: 0;
-    max-width: 34vw;
+    max-width: 44vw;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -187,7 +198,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     color: var(--muted);
     font: inherit;
 }
-.m-crumb.is-current { color: var(--text); font-weight: 750; }
 .m-crumb-sep { flex: 0 0 auto; color: var(--muted); }
 .m-crumb-more { color: var(--muted); }
 
@@ -403,6 +413,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     border-width: 3px;
 }
 .m-message.is-error-msg { border-color: var(--danger); }
+/* V3: shape + color — the error is recognisable without reading red. */
+.m-message.is-error-msg::before { content: "⚠ "; }
 
 .m-scan-btn {
     flex: 0 0 auto;
@@ -490,9 +502,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px dashed var(--line);
+    /* V4: same look as .m-pair.is-data — one style for read-only data. */
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
 }
+.m-value.is-empty { color: var(--muted); font-weight: 400; }
 .m-kv-key { font-size: .82rem; font-weight: 700; color: var(--muted); }
 .m-kv-val { font-family: var(--mono); font-weight: 700; font-size: 1.1rem; }
 

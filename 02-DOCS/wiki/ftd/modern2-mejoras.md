@@ -326,6 +326,65 @@ una sola pantalla sin navegación previa al contenido.
 
 ---
 
+## VISUAL — ronda 3 (2026-12-25)
+
+> Origen: el usuario pidió una ronda solo visual. Método: capturas a 380×844
+> del flujo completo (login → rama → menú → formulario → error) y de
+> plantillas WMB, temas Oscuro y Sol.
+
+### V1. Breadcrumb: solo navegación real y sin repetir el título ✅ (2026-12-25)
+**Problema:** la ruta guardaba el banner del shell («Ubuntu 22.04…») y el
+selector de rama, y repetía la pantalla actual, que ya es el título de
+arriba. Con 3 migas a 34vw todas salían cortadas («MENU PRI…»).
+**Desarrollo:** no se registran pantallas `pointer`/`prompt`/`terminal`/`raw`;
+la barra muestra solo las pantallas anteriores (máx. 2, 44vw cada una). Cambia
+N4: ya no hay miga «actual».
+**Criterio:** en el formulario tras el menú la barra dice solo «MENU
+PRINCIPAL», entero.
+**Verificado:** flujo real: rama → sin barra; menú → sin barra; formulario →
+`['MENU PRINCIPAL']`.
+**Límite:** una pantalla real del host que caiga en el modo `terminal`
+tampoco se registra.
+
+### V2. Respuesta visual al pulsar ✅ (2026-12-25)
+**Problema:** solo los tiles y S/N reaccionaban al toque; con guantes no hay
+tacto que confirme la pulsación.
+**Desarrollo:** `:active` (escala .97 + oscurecer) en teclas, botones,
+acciones, filas de lista, migas y controles de Ajustes; sin escala con
+`prefers-reduced-motion`.
+**Verificado:** regla CSS presente; `touch_audit.py` sigue en verde. Sin test
+propio (estado `:active` de un frame).
+
+### V3. Error con icono ✅ (2026-12-25)
+**Problema:** el aviso de error del host solo se distinguía por el rojo.
+**Desarrollo:** `⚠` delante del mensaje de error (`::before`, no cambia el
+texto que lee RFAlert ni el `role="alert"`).
+**Verificado:** `getComputedStyle(.m-message,'::before').content` = `"⚠ "`;
+captura del error.
+
+### V4. Un solo estilo para datos de solo lectura; vacíos atenuados ✅ (2026-12-25)
+**Problema:** las filas «Desc: valor» (`.m-kv`) llevaban subrayado
+discontinuo y las de `<dato>` fondo gris: dos estilos para lo mismo. Los
+datos vacíos pintaban un «—» blanco en negrita, igual de fuerte que un dato.
+**Desarrollo:** `.m-kv` con el mismo fondo que `.m-pair.is-data`; el «—» de
+un dato vacío en `--muted` sin negrita (`valueEl()` en el parser).
+**Verificado:** s_entlin.v6 → 3 `.m-value.is-empty`; capturas.
+
+### V5. La tecla «Teclado» dice lo que hará ✅ (2026-12-25)
+**Problema:** ponía siempre «abrir», también con el teclado abierto.
+**Desarrollo:** el subtítulo sigue el foco del input proxy: «abrir»/«cerrar».
+**Verificado:** tras un tap el subtítulo es «cerrar».
+
+**Cierre de la ronda:** `a11y_audit.py` 0 violaciones / 0 fallos;
+`touch_audit.py` y `android_esc.js` en verde. También queda visible el arreglo
+de A3: los botones S/N vuelven a tener borde (antes el token no existía).
+
+**No tocado (decisiones previas):** con error del host todos los campos
+editables siguen en rojo (C2). El fakehost sin `--wmb` usa prefijos `PR#`/`L2#`
+que `/modern2` no interpreta: no es un fallo de la vista.
+
+---
+
 ## Orden propuesto de implementación
 
 1. ~~C1 (tema sol)~~ ✅ hecho.
