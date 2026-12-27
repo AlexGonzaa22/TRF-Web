@@ -231,6 +231,9 @@
         updateKeybar();
         updateCrumbs(titleEl.textContent);
         if (!gateActive) toggleHostControls(false);
+        // The repaint resets the scroll: keep the host's selected row in view.
+        var selectedRow = root.querySelector(".m-list-row.is-selected");
+        if (selectedRow) selectedRow.scrollIntoView({ block: "nearest" });
         // A half-typed field on the same screen keeps its text and focus.
         if (RFDraft.restore(root, rows, draft)) return;
         var field = focusTarget(snapshot);
@@ -673,7 +676,8 @@
         if (inUi) return;
         // Up/Down scroll the screen when the content overflows (long lists),
         // instead of always forwarding the arrow to the host.
-        if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !isTextField) {
+        // Not on lists: there the host owns the selection and needs the arrow.
+        if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !isTextField && !isListMode()) {
             if (canScrollVertically()) {
                 event.preventDefault();
                 event.stopImmediatePropagation();

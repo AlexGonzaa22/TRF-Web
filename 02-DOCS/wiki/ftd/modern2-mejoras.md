@@ -385,6 +385,36 @@ que `/modern2` no interpreta: no es un fallo de la vista.
 
 ---
 
+## LISTAS — pantallas L2#/L3# (2026-12-27)
+
+### L1. Las listas del host son listas seleccionables con scroll ✅ (2026-12-27)
+**Problema (captura del usuario):** `/modern2` pintaba una lista del host
+(«L2#UBICACIONES» + filas) como texto de terminal en negro con un cuadro
+«Escribir en el terminal». No se podía tocar una fila.
+**Desarrollo:** `classify()` reconoce el prefijo `L2#`/`L3#` de la cabecera →
+`list` (el renderer de lista ya existía, heredado de `/modern`, pero nunca se
+llegaba a él). Las filas de teclas («F3-Salir») y los mensajes `@`/`#` se
+separan por contenido y van al pie como botones, no como filas. Tras cada
+repintado la fila seleccionada queda a la vista. En listas, las flechas del
+teclado físico van siempre al host (antes hacían scroll si la lista no cabía).
+El host manda en la selección: tocar = flechas hasta esa fila; tocar la fila
+marcada = ENTER.
+**Criterio:** una pantalla `L2#`/`L3#` muestra una fila tocable por elemento,
+con scroll; tocar una fila lejana mueve la selección del host y la deja
+visible.
+**Verificado:** `tests/modern2_list.py` — 23 filas, sin bloque terminal,
+«F3 Salir» como botón de pie, toque en la fila 21 → seleccionada y visible,
+flecha arriba → fila 20, ENTER → vuelve al menú. `parser_selftest.js` cubre
+`classify`. `a11y_audit.py` 0/0, `touch_audit.py` y `android_esc.js` en verde.
+**Límite:** solo se reconocen listas con prefijo `L2#`/`L3#`. Una lista del
+host sin prefijo sigue saliendo como terminal: no hay forma segura de
+distinguirla de un texto informativo. Sin validar en el host real.
+**Fixture:** `fakehost.py` ahora acepta varias teclas en una misma lectura
+(antes solo procesaba la primera) y pinta el pie de la lista tras la última
+fila (en la fila 11 pisaba un elemento).
+
+---
+
 ## Orden propuesto de implementación
 
 1. ~~C1 (tema sol)~~ ✅ hecho.

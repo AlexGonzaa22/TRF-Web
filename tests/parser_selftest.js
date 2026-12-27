@@ -31,3 +31,12 @@ assert.deepStrictEqual(P.submitMessage("12345", ""), { type: "text", text: "1234
 assert.deepStrictEqual(P.submitMessage("00005012", "000050"), { type: "text", text: "12", submit: true });
 assert.deepStrictEqual(P.submitMessage("", ""), { type: "key", name: "ENTER" });
 console.log("parser selftest OK");
+
+// /modern2 parser: host lists (L2#/L3#) are selectable lists, not terminal text.
+delete globalThis.WebTRFParser;
+require("../frontend/modern2/web_trf_parser.js");
+const P2 = globalThis.WebTRFParser;
+assert.strictEqual(P2.classify(rows({ 0: "L2#UBICACIONES", 1: "UBIC A-01-01  12 uds" }), [1, 0]), "list");
+assert.strictEqual(P2.classify(rows({ 0: "L3#LOTES", 1: "LOTE 1" }), [1, 0]), "list");
+assert.strictEqual(P2.classify(rows({ 0: "Bienvenido", 3: "Pulse una tecla" }), [3, 0]), "terminal");
+console.log("parser2 selftest OK");

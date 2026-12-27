@@ -218,11 +218,13 @@
     }
 
     // Picks a renderer for the snapshot. Pure (no DOM): see selfTest().
-    // modern2: no prefix convention — the content decides. Screens with
+    // modern2: the content decides, with one prefix kept from /modern: the
+    // host marks selection lists with "L2#"/"L3#" in the header. Screens with
     // editable [fields] render as forms; menu.xml screens (numbered rows like
     // "1 Entradas") render as menus; the rest fall back to terminal.
     function classify(rows, cursor) {
         var r;
+        if (/^L[23]#$/.test(screenPrefix(rows))) return "list";
         for (r = 0; r < rows.length; r++) if (POINTER_RE.test(String(rows[r] || ""))) return "pointer";
         var cRow = cursor && cursor.length ? Number(cursor[0]) : -1;
         var before = String(rows[cRow] || "").slice(0, cursor && cursor.length > 1 ? Number(cursor[1]) : undefined);
@@ -850,6 +852,13 @@
         };
     }
 
+    // A list can run past row 10, so its footer is told by content, not by
+    // position: a host message (@/#) or key hints ("F3-Salir ESC-Volver").
+    function isFooterText(text) {
+        text = String(text || "").trim();
+        return /^[@#]/.test(text) || parseFooterActions(text).length > 0;
+    }
+
     function listRow(text, isSelected, onTap) {
         var item = el("button", "m-list-row" + (isSelected ? " is-selected" : ""));
         item.type = "button";
@@ -869,7 +878,7 @@
         var last = Math.max(BODY_LAST, bodyLast(rows, false));
         for (var r = BODY_FIRST; r <= last; r++) {
             var text = rowText(rows, r);
-            if (!text.trim()) continue;
+            if (!text.trim() || isFooterText(text)) continue; // key hints go to the footer
             list.appendChild(listRow(text.replace(/\s+$/, ""), r === cursorRow, listTap(r, cursorRow, ctx)));
         }
         body.appendChild(list);
@@ -1096,6 +1105,7 @@
             var last = lastRow(rows);
             for (var f = BODY_LAST + 1; f <= last; f++) {
                 var ftext = rowText(rows, f).trim();
+                if (kind === "list" && !isFooterText(ftext)) continue; // a list row, already rendered
                 if (ftext && !/[\\[<]/.test(ftext)) renderFooter(footer, message, ftext, ctx);
             }
             root.appendChild(message);
