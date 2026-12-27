@@ -149,7 +149,7 @@ RF Web Bridge exposes a warehouse RF application running over Telnet through a b
 - `install-linux.sh` — Linux server installer: venv, `/etc/trf-web.env` (mode 600, random token), systemd unit `trf-web`, firewall, health check.
 - `frontend/manifest.json`, `frontend/icon.svg` — install-to-home-screen metadata.
 - `launcher/trf-tray.ps1`, `TRF-Web.bat`, `Instalar.bat` — Windows tray launcher with settings window (config in `launcher/config.json`, password DPAPI-encrypted, passed to Python via env var). Not part of the web stack.
-- `tests/` — `fakehost.py` (simulated Telnet host; `--show <template>` paints a WMB template), `ui_smoke.py` (Playwright walk-through of `/modern`), `parser_selftest.js`, `android_esc.js` (ESC injection of the Android app on `/`, `/modern`, `/modern2`); `analyze_templates.js`, `render_template.py`, `touch_audit.py` belong to `/modern2`.
+- `tests/` — `fakehost.py` (simulated Telnet host; `--show <template>` paints a WMB template), `ui_smoke.py` (Playwright walk-through of `/modern`), `parser_selftest.js`, `android_esc.js` (ESC injection of the Android app on `/`, `/modern`, `/modern2`); `analyze_templates.js`, `render_template.py`, `touch_audit.py`, `a11y_audit.py` (axe-core WCAG sweep + modal/focus checks; needs `--axe <axe.min.js>`, optional env `PW_CHROMIUM`) belong to `/modern2`.
 - `frontend/style.css` — Shared layout, component styling, footer messages, and Dark/Light CSS-variable palettes.
 - `launch_trf_web_server.bat` — Starts `backend/main.py` with `backend/.venv` Python and no arguments.
 - `README.md` — User-facing setup, configuration, and behavior notes.

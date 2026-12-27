@@ -17,6 +17,7 @@ Exit code 0 = no violations; 1 = violations found (printed with template,
 selector, measured height). Intended to run before releases and after any
 CSS change that touches control sizes.
 """
+import os
 import socket
 import subprocess
 import sys
@@ -112,7 +113,7 @@ def main():
     fake_port, keep1 = free_port(FAKE_PORT)
     web_port, keep2 = free_port(WEB_PORT)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(executable_path=os.environ.get("PW_CHROMIUM"))  # unset = bundled browser
         ctx = browser.new_context(viewport={"width": 380, "height": 844},
                                   device_scale_factor=2, has_touch=True, is_mobile=True)
         page = ctx.new_page()

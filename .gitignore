@@ -13,3 +13,7 @@ android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+# Salida de tests/touch_audit.py y tests/a11y_audit.py, y estado de sesion del harness
+tmp/modern2/audit-*.log
+tmp/modern2/a11y-web.log
+.rsc/memory/

@@ -37,7 +37,7 @@
     // titles visited in this session and show the route under the topbar.
     // Tapping an earlier crumb sends ESC (the host decides where it goes).
     var history = [];       // [{title, kind}] most recent last
-    var MAX_CRUMBS = 3;     // mobile-first: max 3 visible, older ones ellipsis
+    var MAX_CRUMBS = 2;     // mobile-first: max 2 parents visible, older ones ellipsis
     var rawMode = new URLSearchParams(location.search).has("raw");
 
     // ------------------------------------------------------------ preferences
@@ -89,9 +89,10 @@
     proxyInput.setAttribute("autocomplete", "off");
     proxyInput.setAttribute("autocorrect", "off");
     proxyInput.spellcheck = false;
-    proxyInput.setAttribute("aria-hidden", "true");
+    proxyInput.setAttribute("aria-label", "Teclado del terminal"); // A4: focusable, so never aria-hidden
+    proxyInput.tabIndex = -1;
     proxyInput.className = "m-proxy";
-    document.body.appendChild(proxyInput);
+    keybar.appendChild(proxyInput); // inside a landmark (position: fixed, off-screen)
 
     // ------------------------------------------------------- send + conn state
     var gateActive = false; // fail-safe: only "connected" opens it
@@ -166,7 +167,7 @@
         token = params.get("token");
         if (token) {
             save("rf_token", token);
-            history.replaceState(null, "", location.pathname + (rawMode ? "?raw" : ""));
+            window.history.replaceState(null, "", location.pathname + (rawMode ? "?raw" : ""));
         } else {
             token = load("rf_token", null);
         }
@@ -224,6 +225,9 @@
             onScan: prefs.scanField && RFScanner.supported() ? openScanner : null
         }) || "raw";
         document.title = titleEl.textContent + " · Terminal RF";
+        // A6: announce the screen once per change, not every repaint.
+        var announce = "Pantalla: " + titleEl.textContent;
+        if ($("sr-status").textContent !== announce) $("sr-status").textContent = announce;
         updateKeybar();
         updateCrumbs(titleEl.textContent);
         if (!gateActive) toggleHostControls(false);
@@ -271,7 +275,10 @@
 
     function updateCrumbs(title) {
         title = (title || "").trim();
-        if (!title || title === "Terminal RF" || isPromptTitle(title)) return;
+        // V1: only host screens are navigation steps — not the shell banner,
+        // the "->" branch picker or a login prompt.
+        if (!title || title === "Terminal RF" || isPromptTitle(title) ||
+            ["pointer", "prompt", "terminal", "raw"].indexOf(screenKind) >= 0) return;
         var last = history.length ? history[history.length - 1] : null;
         if (!last || last.title !== title) {
             // Host went back? Truncate to the matching entry instead of piling up.
@@ -289,10 +296,13 @@
     function renderCrumbs() {
         var bar = ensureCrumbBar();
         bar.replaceChildren();
-        if (history.length < 2) { bar.hidden = true; return; } // no route to show yet
+        // V1: the current screen is the <h1> right above; the bar shows only
+        // where "Volver" leads, so the names get the width.
+        var parents = history.slice(0, -1);
+        if (!parents.length) { bar.hidden = true; return; }
         bar.hidden = false;
-        var visible = history.slice(-MAX_CRUMBS);
-        var offset = history.length - visible.length;
+        var visible = parents.slice(-MAX_CRUMBS);
+        var offset = parents.length - visible.length;
         if (offset > 0) {
             var more = document.createElement("span");
             more.className = "m-crumb m-crumb-more";
@@ -300,24 +310,21 @@
             more.title = history.slice(0, offset).map(function (h) { return h.title; }).join(" › ");
             bar.appendChild(more);
         }
-        visible.forEach(function (entry, i) {
-            var isCurrent = i === visible.length - 1;
+        visible.forEach(function (entry) {
             var btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "m-crumb" + (isCurrent ? " is-current" : "");
+            btn.className = "m-crumb";
             btn.textContent = entry.title;
-            if (isCurrent) btn.setAttribute("aria-current", "page");
-            else btn.addEventListener("click", function () {
+            btn.addEventListener("click", function () {
                 // The host owns navigation: ESC is its "back".
                 if (!send({ type: "key", name: "ESC" })) showToast("Sin conexión con el terminal");
             });
             bar.appendChild(btn);
-            if (!isCurrent) {
-                var sep = document.createElement("span");
-                sep.className = "m-crumb-sep";
-                sep.textContent = "›";
-                bar.appendChild(sep);
-            }
+            var sep = document.createElement("span");
+            sep.className = "m-crumb-sep";
+            sep.setAttribute("aria-hidden", "true");
+            sep.textContent = "›";
+            bar.appendChild(sep);
         });
     }
 
@@ -333,7 +340,7 @@
     }
 
     function scrollByPixels(delta) {
-        root.scrollBy({ top: delta, behavior: "smooth" });
+        root.scrollBy({ top: delta, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         return true;
     }
 
@@ -360,6 +367,7 @@
         if (connState !== "connected") { showToast("Sin conexión con el terminal"); return; }
         var field = target || root.querySelector("input.is-active") || editableInputs()[0] || null;
         RFScanner.open(scannerUi, function (code) { deliverScan(code, field); }, showToast);
+        if (!scannerUi.root.hidden) $("scanner-close").focus(); // A5
     }
 
     $("scanner-close").addEventListener("click", function () { RFScanner.close(); });
@@ -390,16 +398,27 @@
 
     // ---------------------------------------------------------- settings sheet
     function sheetOpen() { return !sheet.hidden; }
+    // A5 — modal: everything behind the sheet is inert while it is open, and
+    // closing returns focus to where it was (the field) or to the opener.
+    var sheetReturn = null;
+    function setSheet(open) {
+        sheet.hidden = !open;
+        backdrop.hidden = !open;
+        $("settings-open").setAttribute("aria-expanded", String(open));
+        [document.querySelector(".m-topbar"), root, keybar].forEach(function (n) { n.inert = open; });
+    }
     function openSheet() {
-        sheet.hidden = false;
-        backdrop.hidden = false;
-        $("settings-open").setAttribute("aria-expanded", "true");
+        // A tap focuses the opener first: then fall back to the host's active field.
+        sheetReturn = document.activeElement === $("settings-open") ? null : document.activeElement;
+        setSheet(true);
         $("settings-close").focus();
     }
     function closeSheet() {
-        sheet.hidden = true;
-        backdrop.hidden = true;
-        $("settings-open").setAttribute("aria-expanded", "false");
+        if (!sheetOpen()) return;
+        setSheet(false);
+        var back = sheetReturn && sheetReturn.isConnected && sheetReturn !== document.body
+            ? sheetReturn : (latestSnapshot && focusTarget(latestSnapshot)) || $("settings-open");
+        back.focus();
     }
     $("settings-open").addEventListener("click", function () { sheetOpen() ? closeSheet() : openSheet(); });
     $("settings-close").addEventListener("click", closeSheet);
@@ -615,6 +634,11 @@
     }
 
     // --------------------------------------------------------------- keyboard
+    ["focus", "blur"].forEach(function (type) {
+        proxyInput.addEventListener(type, function () {
+            $("keyboard-toggle").querySelector("small").textContent = type === "focus" ? "cerrar" : "abrir";
+        });
+    });
     proxyInput.addEventListener("compositionstart", function () { proxyComposing = true; });
     proxyInput.addEventListener("compositionend", function () {
         proxyComposing = false;
@@ -635,7 +659,7 @@
     document.addEventListener("keydown", function (event) {
         var target = event.target;
         var isProxy = target === proxyInput;
-        var inUi = target && target.closest && target.closest("#settings, .m-topbar, #scanner");
+        var inUi = target && target.closest && target.closest("#settings, #scanner");
         var isTextField = target && target.tagName === "INPUT" && !isProxy && !inUi;
 
         if (event.key === "Escape" && RFScanner.isOpen()) { RFScanner.close(); event.preventDefault(); return; }
