@@ -104,3 +104,8 @@ Every significant decision: date, options considered, the why. Newest first.
 - **Windows launcher in PowerShell/WinForms**, not Python (pystray) nor an .exe. Why: zero extra dependencies, ships with Windows 10/11. Password stored with DPAPI and passed by env var (constitution 12). Not part of the web stack (constitution 1 unaffected).
 - **Routes unchanged**: `/` stays Velocity, `/modern` is v2; the launcher opens `/modern`. Switching the default route is left to the user.
 - **Tests added** (`tests/`): simulated host + Playwright smoke + parser self-test. They complement, not replace, live-host validation (constitution 3).
+
+## 2026-12-29 — rsc-harness-5 (spec)
+- **Spec creada** `specs/rsc-harness-5.md` para actualizar el harness de 4.2.2 a 5.1.6. Motivo: el control de subida del harness 5 trata la rama como nivel 2 y exige spec enlazada.
+- **Objeción registrada y superada por el usuario:** salto de versión mayor que cambia el día a día (harness local por máquina, control de subida, compartido automático de documentación). El usuario pidió actualizar igualmente («actualiza rsc harness», 2026-12-29).
+- **Alcance:** solo el harness. Conectar el cerebro `trf-web` queda fuera: corre en otra máquina (alexia).
