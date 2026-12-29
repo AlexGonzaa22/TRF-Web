@@ -415,6 +415,73 @@ fila (en la fila 11 pisaba un elemento).
 
 ---
 
+## VISUAL — ronda 4: sistema de diseño (2026-12-29)
+
+> Origen: el usuario fijó seis directrices para el apartado visual:
+> jerarquía visual, cuadrícula de 8 puntos, escala tipográfica, imagen a
+> pantalla completa, vidrio en capas y luz ambiental.
+
+### D1. Cuadrícula de 8 puntos ✅ (2026-12-29)
+**Desarrollo:** todo margen, relleno, hueco, alto, ancho y radio de
+`modern.css` es múltiplo de 4 (base 8, medio paso 4). Se ajustaron 38 valores
+(6→8, 10→8/12, 14→16, 18→16, 70→72); `--radius` 10→8, `--tap` 52→56. Exentos:
+líneas de 0–3px (bordes), píldoras `999px` y unidades `rem`/`ch`.
+**Verificado:** `node tests/design_tokens_check.js` (antes 38 fuera de
+rejilla, ahora 0).
+
+### D2. Escala tipográfica ✅ (2026-12-29)
+**Desarrollo:** de 13 tamaños sueltos a 5 pasos modulares (razón 1.2, base
+1rem = 17px × escala de texto): `--fs-1` .694 pistas de tecla · `--fs-2` .833
+etiquetas y notas · `--fs-3` 1 texto y botones · `--fs-4` 1.2 datos, campos y
+título · `--fs-5` 1.44 título de hoja. Exentos: raíz, terminal ajustado al
+ancho y vista cruda.
+**Verificado:** mismo lint (antes 26 `font-size` sueltos, ahora 0).
+
+### D3. Jerarquía visual ✅ (2026-12-29)
+**Desarrollo:** cuatro niveles, cada uno con un solo recurso. (1) Lo que pide
+acción emite luz: campo activo, «Aceptar», fila seleccionada, error. (2) El
+dato va en `--fs-4` monoespaciado sobre campo opaco. (3) Etiquetas y notas en
+`--fs-2` atenuado. (4) El contenedor (tarjetas, barras) es vidrio, sin color
+propio.
+**Verificado:** capturas a 380×844 en los tres temas.
+
+### D4. Fondo a pantalla completa ✅ (2026-12-29)
+**Desarrollo:** `--backdrop` cubre toda la ventana, bajo barras y tarjetas.
+Es un fondo generado por CSS (dos focos de luz sobre base oscura o clara),
+no una fotografía: no se indicó ninguna imagen. Cambiarlo por una foto es
+sustituir el valor de `--backdrop`.
+**Límite:** el contenido no pasa por debajo de las barras; el desenfoque de
+las barras actúa sobre el fondo, y el de la hoja de Ajustes sobre la pantalla.
+
+### D5. Vidrio en capas ✅ (2026-12-29)
+**Desarrollo:** tres capas con tokens por tema. `--glass-1` tarjetas, tiles,
+filas y acciones (translúcido, sin blur). `--glass-2` barra superior, ruta y
+teclas (blur 16px). `--glass-3` hoja de Ajustes (blur, casi opaca). Borde
+`--glass-edge` y filo superior `--glass-rim`. `--surface-2` pasa a ser una
+capa clara translúcida. Los campos de datos siguen opacos.
+**Seguridad de lectura:** el blur solo va en dos barras fijas y la hoja (coste
+de GPU en terminales Zebra). Sin `backdrop-filter` el vidrio sigue legible:
+la opacidad del tinte basta. `prefers-reduced-transparency` → capas opacas.
+
+### D6. Luz ambiental ✅ (2026-12-29)
+**Desarrollo:** dos focos en el fondo (ámbar de seguridad arriba a la
+izquierda, azul frío abajo a la derecha) y halos `--glow-accent` /
+`--glow-danger` en lo que pide atención.
+
+**Tema Sol:** sin vidrio, sin blur y sin halos. Existe para sol directo; sigue
+opaco y con bordes negros.
+
+**Verificado (D3–D6):** `tests/contrast_check.py` (nuevo) mide el contraste
+sobre los píxeles renderizados — axe-core no puede juzgar texto sobre
+degradados o capas translúcidas —: 3 temas × 7 pantallas, 0 textos bajo WCAG
+AA. Control negativo: con `--muted` oscurecido falla (33 textos). `a11y_audit.py`
+0/0, `touch_audit.py`, `modern2_list.py` y `android_esc.js` en verde. Título
+«ENTRADA MERCANCIA» entero a 380px.
+**Sin comprobar:** rendimiento del blur en un terminal Zebra real; aspecto en
+el WebView de Android; host real.
+
+---
+
 ## Orden propuesto de implementación
 
 1. ~~C1 (tema sol)~~ ✅ hecho.
