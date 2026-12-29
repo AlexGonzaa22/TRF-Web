@@ -63,6 +63,19 @@ try:
         }""")
         assert probe["rows"] == ["UBIC F1-02-03   12 UD", "F2 ALMACEN NORTE", "PALET ESC 4", "@No hay ubicacion"], probe
         assert probe["keys"] == ["F3", "ESC"] and "Error de host" in probe["msg"], probe
+        # Row 11 is the footer row whatever the separator; and with the host
+        # cursor off the list a tap must send NOTHING (ENTER would open an
+        # item the operator did not choose).
+        probe2 = page.evaluate("""() => {
+            const rows = Array(25).fill('');
+            rows[0] = 'L2#PRUEBA'; rows[1] = 'UNO'; rows[2] = 'DOS'; rows[11] = 'F3 Salir';
+            const root = document.createElement('div'), sent = [];
+            WebTRFParser.render(root, { rows, cursor: [0, 0] }, { send: m => sent.push(m) });
+            root.querySelectorAll('.m-list-row')[1].click();
+            return { rows: [...root.querySelectorAll('.m-list-row')].map(r => r.textContent),
+                     keys: [...root.querySelectorAll('.m-action')].map(a => a.dataset.key), sent };
+        }""")
+        assert probe2 == {"rows": ["UNO", "DOS"], "keys": ["F3"], "sent": []}, probe2
         selected(0)
 
         rows.nth(20).tap()                       # far below the fold: host moves 20 rows

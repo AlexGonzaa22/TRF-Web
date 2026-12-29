@@ -845,7 +845,10 @@
     // blank or footer row between two items must not count as an arrow.
     function listTap(target, selected, ctx) {
         return function () {
-            if (target === selected || selected < 0) {
+            // Host cursor is not on any item: we cannot know which one ENTER
+            // would open, so a tap sends nothing (the arrow keys still work).
+            if (selected < 0) return;
+            if (target === selected) {
                 ctx.send({ type: "key", name: "ENTER" });
                 return;
             }
@@ -860,7 +863,11 @@
     // hint with a worded label ("F3-Salir"). "F1-02-03 12 UD" or "PALET ESC 4"
     // stay list rows.
     function isListFooterRow(rowIndex, text) {
-        return rowIndex >= FOOTER_ROW && /^\s*([@#]|(F[1-8]|ESC)\s*-\s*[A-Za-z\u00C0-\u017F])/i.test(String(text || ""));
+        text = String(text || "");
+        // Row 11 IS the host's footer row: any message or key hint there counts
+        // ("F3 Salir", "ENTER-Siguiente ESC-Volver").
+        if (rowIndex === FOOTER_ROW) return /^\s*[@#]/.test(text) || parseFooterActions(text).length > 0;
+        return rowIndex > FOOTER_ROW && /^\s*([@#]|(F[1-8]|ESC)\s*-\s*[A-Za-z\u00C0-\u017F])/i.test(text);
     }
 
     function listRow(text, isSelected, onTap) {
