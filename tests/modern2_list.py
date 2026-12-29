@@ -110,6 +110,17 @@ try:
                 errTest: draw(Object.assign({ 0: 'E2#  Seleccionar Albaran', 11: '#Albaran no existe' }, form), [2, 14]),
             };
         }""")
+        # Option picker with a pager row: "<ENTER>-Mas..." is a button, not a data field.
+        pager = page.evaluate("""() => {
+            const rows = Array(25).fill(''); const sent = [];
+            rows[0] = 'L1#      Motivo'; rows[1] = '1.- Inventario'; rows[2] = '2.- Perdida (-)'; rows[9] = '<ENTER>-Mas...';
+            rows[10] = '            Opcion   [  ]'; rows[11] = 'ZZEsc-Salir';
+            const root = document.createElement('div');
+            const kind = WebTRFParser.render(root, { rows, cursor: [10, 24] }, { send: m => sent.push(m) });
+            const b = root.querySelector('.m-pager'); b.click();
+            return { kind, text: b.textContent, sent, values: root.querySelectorAll('.m-value').length };
+        }""")
+        assert pager == {"kind": "form", "text": "Mas...", "sent": [{"type": "key", "name": "ENTER"}], "values": 0}, pager
         for name in ("formTest", "formProd"):
             f = probe3[name]
             assert f["kind"] == "form" and f["title"] == "Seleccionar Albaran", (name, f)

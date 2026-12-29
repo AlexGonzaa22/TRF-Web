@@ -750,6 +750,18 @@
                 borrow = ""; borrowKind = ""; // separator resets the label chain
                 continue;
             }
+            // "<ENTER>-Mas..." is the pager of an option list, not a <dato>:
+            // a button that sends ENTER.
+            var pager = /^<\s*(?:ENTER|INTRO)\s*>\s*-?\s*(.*)$/i.exec(trimmed);
+            if (pager) {
+                flushGroup();
+                var more = el("button", "m-btn m-pager", pager[1] || "Mas...");
+                more.type = "button";
+                more.addEventListener("click", sendFn(ctx, { type: "key", name: "ENTER" }));
+                card.appendChild(more);
+                borrow = ""; borrowKind = "";
+                continue;
+            }
             var lineTokens = tokenize(line);
             var pairs = pairRow(lineTokens, borrow, borrowKind);
             // Range grid rows (readonly Al/Ps/Es cells) bypass pairs entirely.
