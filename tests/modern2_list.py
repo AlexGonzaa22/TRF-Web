@@ -49,6 +49,20 @@ try:
         assert page.locator(".m-terminal").count() == 0, "no terminal dump on a list"
         assert page.locator('.m-action[data-key="F3"]').count() == 1, "F3-Salir is a footer button"
         assert not any("Salir" in t for t in rows.all_inner_texts()), "key hints are not list rows"
+        # A row that merely CONTAINS a key name is still a list row, and a host
+        # message on a list is shown (rows 1-10 are never dropped).
+        probe = page.evaluate("""() => {
+            const rows = Array(25).fill('');
+            rows[0] = 'L2#PRUEBA'; rows[1] = 'UBIC F1-02-03   12 UD'; rows[2] = 'F2 ALMACEN NORTE';
+            rows[3] = 'PALET ESC 4'; rows[4] = '@No hay ubicacion'; rows[11] = 'F3-Salir ESC-Volver'; rows[12] = '@Error de host';
+            const root = document.createElement('div');
+            WebTRFParser.render(root, { rows, cursor: [1, 0] }, {});
+            return { rows: [...root.querySelectorAll('.m-list-row')].map(r => r.textContent),
+                     keys: [...root.querySelectorAll('.m-action')].map(a => a.dataset.key),
+                     msg: root.querySelector('.m-message').textContent };
+        }""")
+        assert probe["rows"] == ["UBIC F1-02-03   12 UD", "F2 ALMACEN NORTE", "PALET ESC 4", "@No hay ubicacion"], probe
+        assert probe["keys"] == ["F3", "ESC"] and "Error de host" in probe["msg"], probe
         selected(0)
 
         rows.nth(20).tap()                       # far below the fold: host moves 20 rows

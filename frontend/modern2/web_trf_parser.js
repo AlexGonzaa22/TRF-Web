@@ -841,6 +841,8 @@
     // ------------------------------------------------------------------ lists
     // Host owns the selection: tap = arrows until the row, tap on the selected
     // row = Enter. The next snapshot moves the highlight.
+    // target/selected are positions in the rendered list (not screen rows): a
+    // blank or footer row between two items must not count as an arrow.
     function listTap(target, selected, ctx) {
         return function () {
             if (target === selected || selected < 0) {
@@ -852,11 +854,13 @@
         };
     }
 
-    // A list can run past row 10, so its footer is told by content, not by
-    // position: a host message (@/#) or key hints ("F3-Salir ESC-Volver").
-    function isFooterText(text) {
-        text = String(text || "").trim();
-        return /^[@#]/.test(text) || parseFooterActions(text).length > 0;
+    // Footer of a list. Rows 1-10 are ALWAYS list rows (host convention: the
+    // footer lives on row 11), so an item is never dropped. From row 11 on, a
+    // row is footer only when it STARTS as one: a host message (@/#) or a key
+    // hint with a worded label ("F3-Salir"). "F1-02-03 12 UD" or "PALET ESC 4"
+    // stay list rows.
+    function isListFooterRow(rowIndex, text) {
+        return rowIndex >= FOOTER_ROW && /^\s*([@#]|(F[1-8]|ESC)\s*-\s*[A-Za-z\u00C0-\u017F])/i.test(String(text || ""));
     }
 
     function listRow(text, isSelected, onTap) {
@@ -876,11 +880,17 @@
         // Lists may run past the default 10-row body when the host fills the
         // screen: render every populated row so long lists scroll, not truncate.
         var last = Math.max(BODY_LAST, bodyLast(rows, false));
+        var items = [];
         for (var r = BODY_FIRST; r <= last; r++) {
             var text = rowText(rows, r);
-            if (!text.trim() || isFooterText(text)) continue; // key hints go to the footer
-            list.appendChild(listRow(text.replace(/\s+$/, ""), r === cursorRow, listTap(r, cursorRow, ctx)));
+            if (!text.trim() || isListFooterRow(r, text)) continue; // key hints go to the footer
+            items.push({ row: r, text: text.replace(/\s+$/, "") });
         }
+        var selected = -1;
+        items.forEach(function (item, i) { if (item.row === cursorRow) selected = i; });
+        items.forEach(function (item, i) {
+            list.appendChild(listRow(item.text, i === selected, listTap(i, selected, ctx)));
+        });
         body.appendChild(list);
     }
 
@@ -1105,7 +1115,7 @@
             var last = lastRow(rows);
             for (var f = BODY_LAST + 1; f <= last; f++) {
                 var ftext = rowText(rows, f).trim();
-                if (kind === "list" && !isFooterText(ftext)) continue; // a list row, already rendered
+                if (kind === "list" && !isListFooterRow(f, ftext)) continue; // a list row, already rendered
                 if (ftext && !/[\\[<]/.test(ftext)) renderFooter(footer, message, ftext, ctx);
             }
             root.appendChild(message);

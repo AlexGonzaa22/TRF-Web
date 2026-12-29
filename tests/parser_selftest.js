@@ -39,4 +39,5 @@ const P2 = globalThis.WebTRFParser;
 assert.strictEqual(P2.classify(rows({ 0: "L2#UBICACIONES", 1: "UBIC A-01-01  12 uds" }), [1, 0]), "list");
 assert.strictEqual(P2.classify(rows({ 0: "L3#LOTES", 1: "LOTE 1" }), [1, 0]), "list");
 assert.strictEqual(P2.classify(rows({ 0: "Bienvenido", 3: "Pulse una tecla" }), [3, 0]), "terminal");
+assert.strictEqual(P2.classify(rows({ 0: "PR#ENTRADA", 3: "Pulse una tecla" }), [3, 0]), "terminal"); // only L2#/L3# mean list
 console.log("parser2 selftest OK");

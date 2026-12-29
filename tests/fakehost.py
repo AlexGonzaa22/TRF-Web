@@ -179,10 +179,12 @@ class Host:
             return out + at(5, 6, "")
         if s == "list":
             out = cls() + at(0, 0, "L2#UBICACIONES")
+            # Pie en la fila 11, como el host real; la lista larga la salta
+            # (filas 1-10 y 12-24) para no pisarlo.
+            row = lambda i: 1 + i if i < 10 else 2 + i
             for i, t in enumerate(ITEMS):
-                out += at(1 + i, 0, t)
-            # pie tras la ultima fila: en la fila 11 pisaba un elemento de la lista
-            return out + at(1 + len(ITEMS), 0, "F3-Salir") + at(1 + self.cur, 0, "")
+                out += at(row(i), 0, t)
+            return out + at(11, 0, "F3-Salir") + at(row(self.cur), 0, "")
         return cls() + "?"
 
     def screen_wmb(self):

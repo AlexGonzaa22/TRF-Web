@@ -6,7 +6,9 @@
 axe-core cannot judge text over gradients or translucent layers, so this
 measures it: text is made transparent, the page is screenshotted, and each
 text element's colour is compared with the background pixels under it (the
-10th-percentile worst, inside the element's border).
+10th-percentile worst, inside the element's border). Input values and
+placeholders are measured too, and opacity/alpha fades the text colour.
+Not covered: content below the fold of each screen.
 WCAG AA: 4.5:1, or 3:1 for large text (>= 24px, or >= 18.66px bold).
 """
 import io
@@ -20,7 +22,8 @@ from touch_audit import ROOT, VENV, free_port, wait_listener
 
 COLLECT = """() => [...document.querySelectorAll('body *')].filter(e => {
     if (e.closest('#scanner, .m-proxy, .m-sr, #flash, .m-conn-text')) return false;
-    if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return false;
+    const field = e.matches('input:not([type=checkbox])') && (e.value || e.placeholder);
+    if (!field && ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return false;
     const r = e.getBoundingClientRect();
     return r.width > 2 && r.height > 2 && r.bottom <= innerHeight && r.right <= innerWidth && r.top >= 0 && r.left >= 0
         && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
@@ -29,8 +32,12 @@ COLLECT = """() => [...document.querySelectorAll('body *')].filter(e => {
     const c = getComputedStyle(e), b = e.getBoundingClientRect(), bw = parseFloat(c.borderTopWidth) + 1;
     const r = { left: b.left + bw, top: b.top + bw, right: b.right - bw, bottom: b.bottom - bw }; // inside the border
     const px = parseFloat(c.fontSize), bold = parseInt(c.fontWeight) >= 700;
-    return { name: (e.id ? '#' + e.id : '.' + e.className) + ' "' + e.textContent.trim().slice(0, 18) + '"',
-             box: [r.left, r.top, r.right, r.bottom], color: c.color, large: px >= 24 || (bold && px >= 18.66),
+    // inputs: the typed value, or the placeholder when empty
+    const isField = e.tagName === 'INPUT', color = isField && !e.value ? getComputedStyle(e, '::placeholder').color : c.color;
+    let alpha = 1; // opacity of every ancestor fades the text too
+    for (let n = e; n && n.nodeType === 1; n = n.parentElement) alpha *= parseFloat(getComputedStyle(n).opacity);
+    return { name: (e.id ? '#' + e.id : '.' + e.className) + ' "' + (isField ? e.value || e.placeholder : e.textContent.trim()).slice(0, 18) + '"',
+             box: [r.left, r.top, r.right, r.bottom], color, alpha, large: px >= 24 || (bold && px >= 18.66),
              off: e.disabled || !!e.closest(':disabled') };
 })"""
 
@@ -57,10 +64,15 @@ def check(page, where, bad):
     for it in items:
         if it["off"]:
             continue  # disabled controls are exempt (WCAG 1.4.3)
-        fg = tuple(int(float(v)) for v in it["color"][it["color"].index("(") + 1:-1].split(",")[:3])
+        parts = [float(v) for v in it["color"][it["color"].index("(") + 1:-1].replace("/", ",").split(",")]
+        fg, alpha = tuple(parts[:3]), it["alpha"] * (parts[3] if len(parts) > 3 else 1)
         x0, y0, x1, y1 = (int(v) for v in it["box"])
         # 10th percentile, not the minimum: a child icon or badge inside the box is not the text's background
         raw = img.crop((x0, y0, max(x1, x0 + 1), max(y1, y0 + 1))).tobytes()
+        if alpha < 1:  # translucent text: what the eye gets is the text blended with what is behind it
+            pixels = sorted(raw[i:i + 3] for i in range(0, len(raw), 3))
+            mid = pixels[len(pixels) // 2]
+            fg = tuple(fg[k] * alpha + mid[k] * (1 - alpha) for k in range(3))
         cache = {}
         ratios = sorted(cache.setdefault(raw[i:i + 3], ratio(fg, raw[i:i + 3])) for i in range(0, len(raw), 3))
         worst = ratios[len(ratios) // 10]
@@ -92,8 +104,8 @@ def main():
                     page.wait_for_function("k => document.getElementById('screen').dataset.kind === k", arg=k, timeout=8000)
                     wait(400)
 
-                kind("prompt"); check(page, f"{theme}/login", bad)
-                page.fill("#m-cmd-t", "operario"); page.keyboard.press("Enter")
+                kind("prompt"); page.fill("#m-cmd-t", "operario")   # a typed value is measured too
+                check(page, f"{theme}/login", bad); page.keyboard.press("Enter")
                 page.wait_for_selector("#m-cmd-s"); page.fill("#m-cmd-s", "secreto"); page.keyboard.press("Enter")
                 kind("pointer"); check(page, f"{theme}/rama", bad)
                 page.locator(".m-list-row.is-selected").click()

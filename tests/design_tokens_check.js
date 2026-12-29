@@ -6,7 +6,7 @@
 const fs = require("fs");
 const css = fs.readFileSync(__dirname + "/../frontend/modern2/modern.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const LAYOUT = /^(margin|padding|gap|column-gap|row-gap|(min-|max-)?(width|height)|top|right|bottom|left|inset|border-radius|--(radius|gap-field|pad-card|tap|h-input|h-compact|sp-\d))/;
-const FONT_EXEMPT = /calc\(|clamp\(/; // html root, terminal fit-to-width, raw view
+const FONT_EXEMPT = /^(calc|clamp)\(.*--rf-scale/; // html root, terminal fit-to-width, raw view: sized from the user text scale
 const bad = [];
 css.replace(/([\w-]+)\s*:\s*([^;{}]+)[;}]/g, (m, prop, value) => {
     if (LAYOUT.test(prop)) {
@@ -18,6 +18,7 @@ css.replace(/([\w-]+)\s*:\s*([^;{}]+)[;}]/g, (m, prop, value) => {
     if (prop === "font-size" && !/^var\(--fs-\d\)$/.test(value.trim()) && !FONT_EXEMPT.test(value)) {
         bad.push(`type: ${prop}: ${value.trim()}`);
     }
+    if (prop === "font" && /\d(px|rem|em)/.test(value)) bad.push(`type: font shorthand sets a size: ${value.trim()}`);
     return m;
 });
 if (bad.length) { console.log(bad.join("\n")); console.log(`\n${bad.length} off-system value(s)`); process.exit(1); }

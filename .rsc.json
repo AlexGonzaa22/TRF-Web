@@ -52,6 +52,7 @@
   "catalogVersion": "5.1.6",
   "tier": null,
   "optOuts": [
+    "knowledge-sync",
     "trunk-guard"
   ],
   "gitPermissions": true,

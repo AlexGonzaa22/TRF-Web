@@ -97,10 +97,12 @@ en la máquina donde se preparó el cambio (2026-12-29).
 - Cambios visibles en el día a día respecto a la versión 4:
   - Los archivos internos del harness pasan a ser **locales de cada máquina**
     y dejan de viajar con el repositorio.
-  - Un control nuevo **impide subir** una rama que toque el harness, secretos
-    o autenticación sin una spec aprobada enlazada a esa rama.
-  - Lo que se cambie en la documentación del proyecto se **comparte
-    automáticamente** con el equipo en una rama propia de conocimiento.
+  - Un control nuevo **impide subir** una rama clasificada de riesgo alto
+    (toca secretos o autenticación) sin una spec aprobada enlazada a esa rama
+    y sin una revisión de tres agentes registrada. Una rama que solo toca el
+    harness **no** se rechaza.
+  - El compartido automático de documentación queda **apagado** en este
+    proyecto (ver *Revisions*).
 - Edge cases: una máquina que trae el cambio y aún no ha sincronizado tiene el
   harness «sin construir» hasta que lo haga; el asistente lo avisa una vez.
 - Error paths: si la sincronización falla, el repo sigue utilizable y existe
@@ -117,8 +119,9 @@ en la máquina donde se preparó el cambio (2026-12-29).
 - Given un clon limpio de la rama, When se sincroniza a la versión declarada,
   Then el chequeo de salud responde «healthy» y el repositorio no muestra
   ningún archivo versionado modificado.
-- Given una rama que toca el harness sin spec enlazada, When se intenta subir,
-  Then la subida se rechaza con un mensaje que nombra la spec que falta.
+- Given una rama clasificada de riesgo alto (secretos o autenticación) sin
+  spec enlazada, When se intenta subir, Then la subida se rechaza con un
+  mensaje que nombra la spec que falta.
 
 ## Points to clarify
 - **suposición tomada** — los archivos internos del harness y los enlaces a
@@ -127,13 +130,26 @@ en la máquina donde se preparó el cambio (2026-12-29).
   «declaración sin harness construido» como un clon normal que se sincroniza.
   *Riesgo:* si se quiere seguir versionándolos, cada sincronización en otra
   máquina ensuciará el repositorio y el cuarto criterio no se cumple.
-- **suposición tomada** — el compartido automático de documentación queda
-  activado, como viene por defecto. *Base:* el propio harness lo anunció al
-  usuario y se apaga con una orden. *Riesgo:* aparece una rama de conocimiento
-  que nadie pidió; si molesta, se desactiva sin tocar esta spec.
+- **suposición tomada** — (revertida, ver *Revisions*) el compartido
+  automático de documentación quedaba activado. *Base:* venía por defecto.
+  *Qué pasó:* publicaba solo en un repositorio público; se apagó.
 - **decisión diferida** — tras actualizar, tres comandos de sesión (guardar,
   reanudar y aprender) quedan sin skill detrás. El chequeo de salud dice que no
   vuelve el harness insano. Restaurarlos o retirarlos queda fuera de este
   ciclo.
 - **área no formulable** — cómo convive el control nuevo de subida con la otra
   sesión que hace commits en `/modern2` sin specs; aún no se ha visto chocar.
+
+## Revisions
+- **2026-12-29 — tras la revisión de tres agentes (después de la aprobación;
+  pendiente de que el usuario confirme estos dos cambios).**
+  - *Criterio 5 corregido.* Decía que se rechaza «una rama que toca el
+    harness». Es falso: el control deja pasar las ramas que solo tocan el
+    harness. Esta rama se rechazó porque, al dejar de versionar 1227 archivos,
+    algunos se clasifican como secretos o autenticación. El criterio ahora dice
+    lo que el control hace de verdad.
+  - *Compartido automático apagado.* Se aprobó dejarlo activado. Al revisarlo
+    se vio que había subido por su cuenta la rama `rsc/knowledge` (tres
+    commits de documentación) a un repositorio **público**, sin que nadie
+    pidiera subir nada. Se apagó con la orden del propio harness. La rama ya
+    subida sigue en el remoto: borrarla es decisión del usuario.
