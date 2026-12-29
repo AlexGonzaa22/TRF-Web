@@ -7,12 +7,12 @@ timestamp: 2026-12-29T00:00:00Z
 topic: sdd
 slug: rsc-harness-5
 branch: claude/trusting-einstein-a5rpy3
-status: draft
+status: approved
 ---
 
 # Spec — Actualizar el harness rsc a la versión 5
 
-> Slug: `rsc-harness-5` · Status: draft · Created: 2026-12-29
+> Slug: `rsc-harness-5` · Status: approved (usuario, 2026-12-29: «Apruebo la spec») · Created: 2026-12-29
 > Inherits: [constitution](../constitution.md)
 
 ## Problem & why
