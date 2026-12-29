@@ -79,4 +79,10 @@ assert.strictEqual(P2.parseFooter("ZZ").kind, "none");
 assert.strictEqual(P2.parseFooter("ZZoperario1 I:Etiq01").kind, "status");
 assert.deepStrictEqual([P2.parseFooter("#Albaran no existe").kind, P2.parseFooter("@Guardado").kind], ["error", "info"]);
 assert.strictEqual(P2.parseFooter("Quedan 3 bultos").kind, "status"); // a digit in a message is not a key
+assert.strictEqual(P2.parseFooter("Ubicacion F2-01 llena").kind, "status"); // nor a key name inside a sentence
+assert.strictEqual(P2.parseFooter("Quedan 3 bultos en ESC-01").kind, "status");
+// Items that start with a number are a list, not a menu — tagged or not; any indent counts.
+assert.strictEqual(P2.classify(rows(["L2# Ubicaciones", " 1 PALET A", " 2 PALET B"]), [1, 0]), "list");
+assert.strictEqual(P2.classify(rows(["     Ubicaciones", " 1 PALET A", " 2 PALET B"]), [1, 0]), "list");
+assert.strictEqual(P2.classify(rows(["     Ubicaciones", "  9 UD PALET A", "  3 UD PALET B"]), [2, 0]), "list");
 console.log("parser2 selftest OK");

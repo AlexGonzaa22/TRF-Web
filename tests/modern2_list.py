@@ -102,6 +102,11 @@ try:
                 infoTest: draw(Object.assign({ 0: 'M0#         Info', 11: 'ZZ' }, info), [1, 0]),
                 infoProd: draw(Object.assign({ 0: '            Info' }, info), [1, 0]),
                 menuTest: draw({ 0: 'MU#       Principal', 1: '1. Entradas', 2: '9. Salir', 11: 'ZZoperario1' }, [11, 15]),
+                menuProd: draw({ 0: '          Principal', 1: '1. Entradas', 2: '9. Salir', 11: 'operario1' }, [11, 15]),
+                listStatusProd: draw(Object.assign({ 0: '    Seleccionar Inventario', 11: 'Albaran no existe' }, list), [1, 0]),
+                errDialog: (() => { const root = document.createElement('div');
+                    WebTRFParser.render(root, { rows: pad({ 0: 'ME#         ERROR', 1: 'Fallo de proceso' }), cursor: [1, 0] }, {});
+                    const d = root.querySelector('.m-dialog'); return d.className + '|' + d.getAttribute('role'); })(),
                 errTest: draw(Object.assign({ 0: 'E2#  Seleccionar Albaran', 11: '#Albaran no existe' }, form), [2, 14]),
             };
         }""")
@@ -117,7 +122,12 @@ try:
         for name in ("infoTest", "infoProd"):
             i = probe3[name]
             assert i["kind"] == "message" and i["dialog"] == "No hay preparaciones pendientes" and i["title"] == "Info", (name, i)
-        assert probe3["menuTest"]["kind"] == "menu" and probe3["menuTest"]["msg"] == "operario1", probe3["menuTest"]
+        for name in ("menuTest", "menuProd"):
+            assert probe3[name]["kind"] == "menu" and probe3[name]["msg"] == "operario1" and probe3[name]["title"] == "Principal", (name, probe3[name])
+        # production: unmarked text on the status bar of a list is a message, never a row
+        ls = probe3["listStatusProd"]
+        assert ls["kind"] == "list" and len(ls["items"]) == 2 and ls["msg"] == "Albaran no existe", ls
+        assert "is-error" in probe3["errDialog"] and probe3["errDialog"].endswith("|alert"), probe3["errDialog"]
         assert probe3["errTest"]["msg"] == "Albaran no existe", probe3["errTest"]
         selected(0)
 

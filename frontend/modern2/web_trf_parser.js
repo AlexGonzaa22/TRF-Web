@@ -248,26 +248,27 @@
         if (PROMPT_RE.test(before)) return "prompt";
         if (hasFields(rows, 0, BODY_LAST)) return "form";
         if (hasLabeledData(rows, 0, BODY_LAST)) return "form";
-        if (isMenuScreen(rows)) return "menu";
-        // No fields and no numbered options: a selection list or a message.
-        // The L2/L3 tag settles it where the host sends one; without it the
-        // content decides (see isListScreen).
+        // No fields: a selection list, a menu or a message. The L2/L3 tag
+        // settles a list where the host sends one; without it the content
+        // decides (see isListScreen). Lists go before menus: an item that
+        // starts with a number (" 1 PALET A") is not a menu option.
         if (/^L[23]$/.test(header.tag) || isListScreen(rows, cursor)) return "list";
+        if (isMenuScreen(rows)) return "menu";
         if (header.isTitle) return "message";
         return "terminal";
     }
 
     // A cursor-selection list, told without any tag (measured on the real
-    // host, 2026-12-29): every item is painted with ONE leading space
-    // (" 000095 03/12/26"), and the cursor rests on column 0 of the selected
-    // item. A message is prose from column 0 ("No hay preparaciones").
+    // host, 2026-12-29): every item is painted indented (" 000001 01/01/26"),
+    // and the cursor rests on column 0 of the selected item. A message is
+    // prose from column 0 ("No hay preparaciones"), a menu option too.
     function isListScreen(rows, cursor) {
         if (!headerInfo(rows).isTitle) return false;
         var items = 0;
         for (var r = BODY_FIRST; r <= BODY_LAST; r++) {
             var text = String(rows[r] || "");
             if (!text.trim()) continue;
-            if (!/^ \S/.test(text)) return false;
+            if (!/^ +\S/.test(text)) return false;
             items++;
         }
         var cRow = cursor && cursor.length ? Number(cursor[0]) : -1;
@@ -904,9 +905,9 @@
     // stay list rows.
     function isListFooterRow(rowIndex, text) {
         text = String(text || "");
-        // Row 11 IS the host's footer row: any message or key hint there counts
-        // ("F3 Salir", "ENTER-Siguiente ESC-Volver").
-        if (rowIndex === FOOTER_ROW) return /^\s*ZZ/.test(text) || parseFooter(text).kind !== "status";
+        // Row 11 IS the app's status bar, whatever it says: in production an
+        // operator name or an error arrives there with no marker at all.
+        if (rowIndex === FOOTER_ROW) return true;
         return rowIndex > FOOTER_ROW && /^\s*([@#]|(F[1-8]|ESC)\s*-\s*[A-Za-z\u00C0-\u017F])/i.test(text);
     }
 
@@ -1055,7 +1056,7 @@
     //   "ZZEsc-Salir" / "ZZEnter"   "Esc-Salir" / "Enter"      -> keys / none
     //   "#texto"                    "texto"                    -> error
     //   "@texto"                    "texto"                    -> info
-    //   "ZZadministrador"           "administrador"            -> status
+    //   "ZZoperario1"               "operario1"                -> status
     // Without the markers an error cannot be told from a status text: it is
     // shown as plain text either way.
     function parseFooter(text) {
@@ -1066,7 +1067,10 @@
         if (t.charAt(0) === "#") return { kind: "error", text: t.slice(1).trim(), actions: [] };
         if (t.charAt(0) === "@") return { kind: "info", text: t.slice(1).trim(), actions: [] };
         // "ZZ" footers drop the F and the dash of each key: "1Buscar" is F1-Buscar.
-        var actions = parseFooterActions(tagged ? t.replace(/(^|\s)([1-8])(?=[A-Za-z\u00C0-\u017F])/g, "$1F$2-") : t);
+        if (tagged) t = t.replace(/(^|\s)([1-8])(?=[A-Za-z\u00C0-\u017F])/g, "$1F$2-");
+        // Key hints START with a key and a worded label ("F1-Buscar ..."). A
+        // sentence that merely mentions one ("Ubicacion F2-01 llena") is text.
+        var actions = /^(F[1-8]|ESC|ENTER|INTRO)\s*[-.,]?\s*[A-Za-z\u00C0-\u017F]/i.test(t) ? parseFooterActions(t) : [];
         if (actions.length) return { kind: "keys", text: t, actions: actions };
         return { kind: "status", text: t, actions: [] };
     }

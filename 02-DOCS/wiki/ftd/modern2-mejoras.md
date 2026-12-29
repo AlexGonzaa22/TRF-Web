@@ -519,7 +519,7 @@ llevan campos) conservan su fila 0 en el cuerpo.
 | `ZZEnter`, `ZZ` | `Enter`, vacío | nada (ya está «Aceptar») |
 | `#texto` | `texto` | error |
 | `@texto` | `texto` | aviso |
-| `ZZoperario` | `operario` | línea de estado discreta |
+| `ZZoperario1` | `operario1` | línea de estado discreta |
 
 **Corrección de paso:** `/modern2` tenía `@` como error y `#` como aviso. En
 la app es al revés (`#` error, `@` aviso).
@@ -547,8 +547,9 @@ usa como ayuda.
 - `tests/parser_selftest.js`: 8 pantallas reales (estructura grabada, datos
   inventados) clasificadas igual **con marcas y sin ellas**; barra de estado
   en los dos formatos.
-- `tests/modern2_list.py`: DOM de formulario, lista, mensaje, menú y error en
-  formato de pruebas y de producción.
+- `tests/modern2_list.py`: DOM de formulario, lista, mensaje y menú en
+  formato de pruebas y de producción. El error de la barra de estado solo en
+  formato de pruebas: en producción llega sin marca y se prueba como texto.
 - Host real, capturas antes/después en el portátil del usuario: formulario
   sin título duplicado y con F1/F2, mensaje como tarjeta, lista sin la fila
   «ZZEnter».
