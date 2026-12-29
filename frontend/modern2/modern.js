@@ -281,7 +281,7 @@
         // V1: only host screens are navigation steps — not the shell banner,
         // the "->" branch picker or a login prompt.
         if (!title || title === "Terminal RF" || isPromptTitle(title) ||
-            ["pointer", "prompt", "terminal", "raw"].indexOf(screenKind) >= 0) return;
+            ["pointer", "prompt", "terminal", "raw", "message"].indexOf(screenKind) >= 0) return;
         var last = history.length ? history[history.length - 1] : null;
         if (!last || last.title !== title) {
             // Host went back? Truncate to the matching entry instead of piling up.

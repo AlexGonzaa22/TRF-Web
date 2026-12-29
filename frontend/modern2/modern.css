@@ -707,6 +707,20 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .m-message.is-info { background: var(--surface-2); color: var(--text); border-color: var(--line); }
 .m-message[hidden], .m-actions[hidden] { display: none; }
+/* Status bar text of the host (operator, printer): present but quiet. */
+.m-message.is-status {
+    padding: 4px 12px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--muted);
+    font-size: var(--fs-2);
+    font-weight: 650;
+}
+/* Host dialog (info / error): the message is the screen. */
+.m-dialog { display: flex; flex-direction: column; gap: 16px; }
+.m-dialog-text { margin: 0; font-size: var(--fs-4); font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.m-dialog.is-error { border-color: var(--danger); box-shadow: var(--glow-danger); }
+.m-dialog.is-error .m-dialog-text::before { content: "⚠ "; color: var(--danger); }
 
 .m-actions {
     display: grid;

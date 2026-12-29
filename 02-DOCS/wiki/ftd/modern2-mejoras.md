@@ -482,6 +482,85 @@ el WebView de Android; host real.
 
 ---
 
+## HOST REAL — pantallas sin depender de las marcas (2026-12-29)
+
+> Origen: primera prueba contra la app RF real (entorno de pruebas del
+> usuario, vía su Ubuntu de WSL). El usuario avisó: las marcas `L0#`, `L2#`,
+> `L3#`… solo existen en pruebas; en producción no. Decisión del usuario:
+> resolverlo **solo dentro de `/modern2`**, sin tocar el servidor.
+
+### Qué se midió
+- 28 pantallas recorridas (menús con dígitos, «9. Salir» y ESC; nunca Enter
+  en formularios). Marcas vistas: `MU#` menú · `L0#` login · `L1#` opción
+  numerada · `L3#` lista con cursor · `M0#`/`ME#` mensaje / error · `E2#`,
+  `E4#`, `E8#`, `V1#`, `VS#`, `Q1#`, `Q2#` formularios · una sin marca.
+- Las plantillas del disco no llevan marcas: las añade la app al pintar
+  cuando está activo su parámetro de control «TrfVelocity». Afecta a dos
+  filas: la 0 (título) y la 11 (barra de estado).
+- La marca no es fiable ni en pruebas: «Sel.CLIENTE» llega como `MU#` y es
+  un formulario.
+- Atributos del host: sin colores ni vídeo inverso. Negrita = fila
+  seleccionada de una lista; subrayado = campo con foco. El servidor no los
+  envía al navegador, así que no se usan (decisión: solo `/modern2`).
+
+### H1. La fila 0 es el título, no cuerpo ✅
+**Problema:** el título salía repetido dentro de la tarjeta, con su marca
+(«E2#  Seleccionar Albaran»).
+**Desarrollo:** `headerInfo()` — la fila 0 es título si lleva marca o si es
+un rótulo centrado sin campos. Entonces el cuerpo empieza en la fila 1. Las
+pantallas del shell y las plantillas sueltas (empiezan en la columna 0 o
+llevan campos) conservan su fila 0 en el cuerpo.
+
+### H2. La barra de estado, en los dos formatos ✅
+| Pruebas | Producción | Resultado |
+|---|---|---|
+| `ZZ1Buscar 2Listado` | `F1-Buscar F2-Listado` | botones F1 y F2 |
+| `ZZEsc-Salir` | `Esc-Salir` | botón ESC |
+| `ZZEnter`, `ZZ` | `Enter`, vacío | nada (ya está «Aceptar») |
+| `#texto` | `texto` | error |
+| `@texto` | `texto` | aviso |
+| `ZZoperario` | `operario` | línea de estado discreta |
+
+**Corrección de paso:** `/modern2` tenía `@` como error y `#` como aviso. En
+la app es al revés (`#` error, `@` aviso).
+**Límite:** en producción un error llega sin marca y no se distingue de un
+texto de estado: se muestra como texto, sin rojo ni pitido.
+
+### H3. Mensajes del host como diálogo ✅
+**Problema:** `M0#`/`ME#` salían como texto de terminal con la caja «Escribir
+en el terminal».
+**Desarrollo:** tipo `message`: sin campos, sin opciones numeradas, con
+título. Tarjeta con el texto y botón «Aceptar» (ENTER); en rojo si el título
+dice error. Un `[` suelto dentro de un mensaje de error de Java ya no cuenta
+como campo: un campo abre y cierra en la misma fila.
+
+### H4. Listas sin marca ✅
+**Desarrollo:** `isListScreen()` — es lista si no hay campos ni opciones
+numeradas, cada fila del cuerpo empieza con un único espacio y el cursor está
+en la columna 0 de una fila con texto. Así pinta la app las listas; un
+mensaje es prosa desde la columna 0. La marca `L2`/`L3`, cuando existe, se
+usa como ayuda.
+**Límite:** medido con una sola lista real (`L3#`). No se ha visto ninguna
+`L2#`, ni `MC#`/`MW#`.
+
+**Verificado:**
+- `tests/parser_selftest.js`: 8 pantallas reales (estructura grabada, datos
+  inventados) clasificadas igual **con marcas y sin ellas**; barra de estado
+  en los dos formatos.
+- `tests/modern2_list.py`: DOM de formulario, lista, mensaje, menú y error en
+  formato de pruebas y de producción.
+- Host real, capturas antes/después en el portátil del usuario: formulario
+  sin título duplicado y con F1/F2, mensaje como tarjeta, lista sin la fila
+  «ZZEnter».
+- `a11y_audit.py` 0/0, `touch_audit.py`, `contrast_check.py` en verde.
+
+**Sin comprobar:** el formato de producción solo se ha simulado (quitando las
+marcas a pantallas reales); no se ha podido apagar el parámetro. La tecla F2
+«Listado» no abrió nada en el formulario probado. Faltan por recorrer el
+resto de «Utilidades» y las pantallas a las que solo se llega con datos.
+
+---
+
 ## Orden propuesto de implementación
 
 1. ~~C1 (tema sol)~~ ✅ hecho.

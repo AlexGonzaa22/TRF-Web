@@ -76,6 +76,49 @@ try:
                      keys: [...root.querySelectorAll('.m-action')].map(a => a.dataset.key), sent };
         }""")
         assert probe2 == {"rows": ["UNO", "DOS"], "keys": ["F3"], "sent": []}, probe2
+        # Real RF app screens, as the test host tags them AND as production
+        # paints them (no "XX#" on the title, no "ZZ" on the status bar): the
+        # title never repeats in the body, the status bar becomes key buttons,
+        # a message is a dialog and a list is a list.
+        probe3 = page.evaluate("""() => {
+            const pad = (o) => { const r = Array(25).fill(''); Object.keys(o).forEach(k => r[k] = o[k]); return r; };
+            const draw = (rows, cursor) => {
+                const root = document.createElement('div'), title = document.createElement('h1');
+                const kind = WebTRFParser.render(root, { rows: pad(rows), cursor }, { titleEl: title });
+                return { kind, title: title.textContent, body: root.querySelector('.m-body').textContent,
+                         keys: [...root.querySelectorAll('.m-action')].map(a => a.dataset.key + ' ' + a.querySelector('.m-action-label').textContent),
+                         msg: root.querySelector('.m-message').hidden ? '' : root.querySelector('.m-message').textContent,
+                         items: [...root.querySelectorAll('.m-list-row')].map(r => r.textContent.trim()),
+                         dialog: (root.querySelector('.m-dialog-text') || {}).textContent || '' };
+            };
+            const form = { 2: 'Su.Albaran   [          ]', 3: 'Pedido       [          ]', 10: 'Recepcionar(S/N)      [ ]' };
+            const list = { 1: ' 000001 01/01/26', 2: ' 000002 02/01/26' };
+            const info = { 1: 'No hay preparaciones', 2: 'pendientes' };
+            return {
+                formTest: draw(Object.assign({ 0: 'E2#  Seleccionar Albaran', 11: 'ZZ1Buscar 2Listado' }, form), [2, 14]),
+                formProd: draw(Object.assign({ 0: '     Seleccionar Albaran', 11: 'F1-Buscar F2-Listado' }, form), [2, 14]),
+                listTest: draw(Object.assign({ 0: 'L3# Seleccionar Inventario', 11: 'ZZEnter' }, list), [2, 0]),
+                listProd: draw(Object.assign({ 0: '    Seleccionar Inventario', 11: 'Enter' }, list), [2, 0]),
+                infoTest: draw(Object.assign({ 0: 'M0#         Info', 11: 'ZZ' }, info), [1, 0]),
+                infoProd: draw(Object.assign({ 0: '            Info' }, info), [1, 0]),
+                menuTest: draw({ 0: 'MU#       Principal', 1: '1. Entradas', 2: '9. Salir', 11: 'ZZoperario1' }, [11, 15]),
+                errTest: draw(Object.assign({ 0: 'E2#  Seleccionar Albaran', 11: '#Albaran no existe' }, form), [2, 14]),
+            };
+        }""")
+        for name in ("formTest", "formProd"):
+            f = probe3[name]
+            assert f["kind"] == "form" and f["title"] == "Seleccionar Albaran", (name, f)
+            assert "Seleccionar Albaran" not in f["body"] and "#" not in f["body"], (name, f)
+            assert f["keys"] == ["F1 Buscar", "F2 Listado"] and f["msg"] == "", (name, f)
+        for name in ("listTest", "listProd"):
+            l = probe3[name]
+            assert l["kind"] == "list" and l["items"] == ["000001 01/01/26", "000002 02/01/26"], (name, l)
+            assert l["title"] == "Seleccionar Inventario" and l["msg"] == "" and l["keys"] == [], (name, l)
+        for name in ("infoTest", "infoProd"):
+            i = probe3[name]
+            assert i["kind"] == "message" and i["dialog"] == "No hay preparaciones pendientes" and i["title"] == "Info", (name, i)
+        assert probe3["menuTest"]["kind"] == "menu" and probe3["menuTest"]["msg"] == "operario1", probe3["menuTest"]
+        assert probe3["errTest"]["msg"] == "Albaran no existe", probe3["errTest"]
         selected(0)
 
         rows.nth(20).tap()                       # far below the fold: host moves 20 rows
