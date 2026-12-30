@@ -540,8 +540,8 @@ numeradas, cada fila del cuerpo empieza con un único espacio y el cursor está
 en la columna 0 de una fila con texto. Así pinta la app las listas; un
 mensaje es prosa desde la columna 0. La marca `L2`/`L3`, cuando existe, se
 usa como ayuda.
-**Límite:** medido con una sola lista real (`L3#`). No se ha visto ninguna
-`L2#`, ni `MC#`/`MW#`.
+**Límite:** medido con 8 listas reales (4 `L2#`, 4 `L3#`). No se ha visto
+ninguna pantalla `MC#`/`MW#` ni una lista de más de una página.
 
 **Verificado:**
 - `tests/parser_selftest.js`: 8 pantallas reales (estructura grabada, datos
@@ -573,6 +573,22 @@ cifra prueba que el resultado es el **mismo** con y sin marcas, no que el
 tipo sea el correcto: eso se revisó a mano, pantalla por pantalla, con las
 capturas. No se puede repetir desde el repositorio; lo que sí queda en él son
 las estructuras copiadas al selftest.
+
+**Tercera pasada, con teclas de función (2026-12-30):** el usuario indicó
+que F1 suele abrir el listado de la pantalla. Comprobado en el host real:
+- «Seleccionar Albarán» → F1 → lista `L2#` de proveedores → Enter → lista
+  `L2#` de albaranes del proveedor → Enter → el formulario vuelve relleno.
+  Son las primeras `L2#` vistas: filas sangradas, pie vacío, cursor en la
+  columna 0. Sin marca se reconocen igual.
+- En navegador: el botón F1 del pie abre la lista; un toque mueve la
+  selección del host y el segundo toque entra. Contraprueba con teclas
+  directas (▼▼▼ + Enter sobre la cuarta fila): mismo albarán que con el toque.
+- «Sel.Vehiculo» → F1 → lista `L3#` de camiones. Devoluciones y Autorización
+  → F1 → mensaje «No hay documentos». Ubicación Info y Artículo Info → F1 sin
+  efecto con el campo vacío.
+- Total grabado: **56 pantallas distintas, 8 listas (4 `L2#`, 4 `L3#`); 0
+  cambian sin marcas.** No hizo falta tocar el parser.
+- No se confirmó ninguna recepción («Recepcionar (S/N)» sin pulsar).
 
 **Observado y no tocado:** el título «Reorganización» llega como
 «ReorganizaciM-sn». Es la app de ese entorno pintando la tilde en notación
