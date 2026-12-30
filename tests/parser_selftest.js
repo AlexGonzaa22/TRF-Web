@@ -56,6 +56,10 @@ const REAL = [
     { kind: "form", cursor: [1, 1], rows: ["W0#    Check terminal", "<                       >", "-------------------------", "", "", "", "", "", "", "", "-------------------------", "ZZ1Limpiar"] },
     { kind: "form", cursor: [2, 1], rows: ["A0#     Articulo Info", "Codigo:", "[                       ]", "Articulo SGA:", "<                       >", "Descripcion:", "<                       >", "", "", "", "", "ZZ1Fmt 2Dst 3Ubc 4Mas"] },
     { kind: "message", cursor: [1, 0], rows: ["L1#      Motivo", "No se puede salir sin", "seleccionar Motivo", "", "", "", "", "", "", "", "", "ZZEsc-Salir"] },
+    { kind: "list", cursor: [2, 0], rows: ["L2#     Sel.Proveedor", " PROVEEDOR UNO", " PROVEEDOR DOS S A", " Tercer Proveedor", "", "", "", "", "", "", "", "ZZ"] },
+    { kind: "list", cursor: [4, 0], rows: ["L2#     Sel.Alb Prov", " 0000000001 01/01/26", " 0000000002 02/01/26", " 0000000003 03/01/26", " 0000000004 04/01/26", " 0000000005 05/01/26", " 0000000006 06/01/26", " 0000000007 07/01/26", " 0000000008 08/01/26", " 0000000009 09/01/26", " 0000000010 10/01/26", "ZZ"] },
+    { kind: "form", cursor: [2, 24], rows: ["E2#  Seleccionar Albaran", "", "Su.Albaran   [0000000004]", "Pedido       [000004    ]", "", "Albaran      <000004    >", "", "", "", "", "Recepcionar(S/N)      [ ]", "ZZ1Buscar 2Listado"] },
+    { kind: "message", cursor: [1, 0], rows: ["M0#         Info", "No hay documentos", "", "", "", "", "", "", "", "", "", "ZZ"] },
     { kind: "form", cursor: [4, 14], rows: ["      Sel.Vehiculo", "", "", "", "Vehiculo:    [          ]", "", "Orden: [                ]", "", "", "", "", "ZZ1Seleccionar Esc-Salir"] },
 ];
 // What production paints: no tag on the title, no "ZZ", keys as "F1-Texto".
