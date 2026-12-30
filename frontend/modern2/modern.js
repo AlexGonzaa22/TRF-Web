@@ -231,6 +231,9 @@
         updateKeybar();
         updateCrumbs(titleEl.textContent);
         if (!gateActive) toggleHostControls(false);
+        // The repaint resets the scroll: keep the host's selected row in view.
+        var selectedRow = root.querySelector(".m-list-row.is-selected");
+        if (selectedRow) selectedRow.scrollIntoView({ block: "nearest" });
         // A half-typed field on the same screen keeps its text and focus.
         if (RFDraft.restore(root, rows, draft)) return;
         var field = focusTarget(snapshot);
@@ -278,7 +281,7 @@
         // V1: only host screens are navigation steps — not the shell banner,
         // the "->" branch picker or a login prompt.
         if (!title || title === "Terminal RF" || isPromptTitle(title) ||
-            ["pointer", "prompt", "terminal", "raw"].indexOf(screenKind) >= 0) return;
+            ["pointer", "prompt", "terminal", "raw", "message"].indexOf(screenKind) >= 0) return;
         var last = history.length ? history[history.length - 1] : null;
         if (!last || last.title !== title) {
             // Host went back? Truncate to the matching entry instead of piling up.
@@ -673,7 +676,8 @@
         if (inUi) return;
         // Up/Down scroll the screen when the content overflows (long lists),
         // instead of always forwarding the arrow to the host.
-        if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !isTextField) {
+        // Not on lists: there the host owns the selection and needs the arrow.
+        if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !isTextField && !isListMode()) {
             if (canScrollVertically()) {
                 event.preventDefault();
                 event.stopImmediatePropagation();

@@ -29,7 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WMB_TEMPLATES = os.path.join(HERE, "plantillas", "wmb")
 
 ITEMS = ["UBIC A-01-01  12 uds", "UBIC A-01-02   4 uds", "UBIC B-03-07  30 uds", "UBIC C-10-02   1 uds"]
-ITEMS += ["UBIC D-04-%02d  %d uds" % (i, i * 3) for i in range(20)]  # lista larga: fuerza scroll
+ITEMS += ["UBIC D-04-%02d  %d uds" % (i, i * 3) for i in range(19)]  # lista larga: fuerza scroll (23 filas + pie = 25)
 BRANCHES = ["V3_2_DEVELOP", "V4_0_DEVELOP", "salir"]
 
 # Menus of the real WMB host (menu.xml): the number key selects the option.
@@ -179,9 +179,12 @@ class Host:
             return out + at(5, 6, "")
         if s == "list":
             out = cls() + at(0, 0, "L2#UBICACIONES")
+            # Pie en la fila 11, como el host real; la lista larga la salta
+            # (filas 1-10 y 12-24) para no pisarlo.
+            row = lambda i: 1 + i if i < 10 else 2 + i
             for i, t in enumerate(ITEMS):
-                out += at(1 + i, 0, t)
-            return out + at(11, 0, "F3-Salir") + at(1 + self.cur, 0, "")
+                out += at(row(i), 0, t)
+            return out + at(11, 0, "F3-Salir") + at(row(self.cur), 0, "")
         return cls() + "?"
 
     def screen_wmb(self):
@@ -290,6 +293,9 @@ SEQ = {b"\x1bOA": "UP", b"\x1b[A": "UP", b"\x1bOB": "DOWN", b"\x1b[B": "DOWN",
        b"\x1bOR": "F3", b"\x1b[15~": "F5", b"\r": "ENTER"}
 
 
+SEQ_RE = re.compile(b"|".join(re.escape(k) for k in sorted(SEQ, key=len, reverse=True)) + b"|\x1b|[^\x1b]+", re.S)
+
+
 async def handle(r, w, wmb, show=None, footer=None):
     h = Host(wmb=wmb, show=show, footer=footer)
     w.write(h.screen().encode("latin-1"))
@@ -320,12 +326,15 @@ async def handle(r, w, wmb, show=None, footer=None):
                 out = d.decode("latin-1") if h.state == "login" else ""
         else:
             enterable = h.state in ("form", "recepcion", "linea")
-            if d in SEQ and not (d == b"\r" and enterable):
-                h.key(SEQ[d])
-            elif d == b"\x1b":
-                h.key("ESC")
-            elif not d.startswith(b"\x1b"):
-                h.text(d)
+            # One read can carry several keys (a tap on a far list row sends
+            # N arrows at once): split it into known sequences like a real host.
+            for part in (SEQ_RE.findall(d) if d not in SEQ else [d]):
+                if part in SEQ and not (part == b"\r" and enterable):
+                    h.key(SEQ[part])
+                elif part == b"\x1b":
+                    h.key("ESC")
+                elif not part.startswith(b"\x1b"):
+                    h.text(part)
             out = h.screen()
         w.write(out.encode("latin-1"))
         await w.drain()

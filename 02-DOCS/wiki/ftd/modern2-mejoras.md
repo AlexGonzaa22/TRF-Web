@@ -385,6 +385,208 @@ que `/modern2` no interpreta: no es un fallo de la vista.
 
 ---
 
+## LISTAS — pantallas L2#/L3# (2026-12-27)
+
+### L1. Las listas del host son listas seleccionables con scroll ✅ (2026-12-27)
+**Problema (captura del usuario):** `/modern2` pintaba una lista del host
+(«L2#UBICACIONES» + filas) como texto de terminal en negro con un cuadro
+«Escribir en el terminal». No se podía tocar una fila.
+**Desarrollo:** `classify()` reconoce el prefijo `L2#`/`L3#` de la cabecera →
+`list` (el renderer de lista ya existía, heredado de `/modern`, pero nunca se
+llegaba a él). Las filas de teclas («F3-Salir») y los mensajes `@`/`#` se
+separan por contenido y van al pie como botones, no como filas. Tras cada
+repintado la fila seleccionada queda a la vista. En listas, las flechas del
+teclado físico van siempre al host (antes hacían scroll si la lista no cabía).
+El host manda en la selección: tocar = flechas hasta esa fila; tocar la fila
+marcada = ENTER.
+**Criterio:** una pantalla `L2#`/`L3#` muestra una fila tocable por elemento,
+con scroll; tocar una fila lejana mueve la selección del host y la deja
+visible.
+**Verificado:** `tests/modern2_list.py` — 23 filas, sin bloque terminal,
+«F3 Salir» como botón de pie, toque en la fila 21 → seleccionada y visible,
+flecha arriba → fila 20, ENTER → vuelve al menú. `parser_selftest.js` cubre
+`classify`. `a11y_audit.py` 0/0, `touch_audit.py` y `android_esc.js` en verde.
+**Límite:** solo se reconocen listas con prefijo `L2#`/`L3#`. Una lista del
+host sin prefijo sigue saliendo como terminal: no hay forma segura de
+distinguirla de un texto informativo. Sin validar en el host real.
+**Fixture:** `fakehost.py` ahora acepta varias teclas en una misma lectura
+(antes solo procesaba la primera) y pinta el pie de la lista tras la última
+fila (en la fila 11 pisaba un elemento).
+
+---
+
+## VISUAL — ronda 4: sistema de diseño (2026-12-29)
+
+> Origen: el usuario fijó seis directrices para el apartado visual:
+> jerarquía visual, cuadrícula de 8 puntos, escala tipográfica, imagen a
+> pantalla completa, vidrio en capas y luz ambiental.
+
+### D1. Cuadrícula de 8 puntos ✅ (2026-12-29)
+**Desarrollo:** todo margen, relleno, hueco, alto, ancho y radio de
+`modern.css` es múltiplo de 4 (base 8, medio paso 4). Se ajustaron 38 valores
+(6→8, 10→8/12, 14→16, 18→16, 70→72); `--radius` 10→8, `--tap` 52→56. Exentos:
+líneas de 0–3px (bordes), píldoras `999px` y unidades `rem`/`ch`.
+**Verificado:** `node tests/design_tokens_check.js` (antes 38 fuera de
+rejilla, ahora 0).
+
+### D2. Escala tipográfica ✅ (2026-12-29)
+**Desarrollo:** de 13 tamaños sueltos a 5 pasos modulares (razón 1.2, base
+1rem = 17px × escala de texto): `--fs-1` .694 pistas de tecla · `--fs-2` .833
+etiquetas y notas · `--fs-3` 1 texto y botones · `--fs-4` 1.2 datos, campos y
+título · `--fs-5` 1.44 título de hoja. Exentos: raíz, terminal ajustado al
+ancho y vista cruda.
+**Verificado:** mismo lint (antes 26 `font-size` sueltos, ahora 0).
+
+### D3. Jerarquía visual ✅ (2026-12-29)
+**Desarrollo:** cuatro niveles, cada uno con un solo recurso. (1) Lo que pide
+acción emite luz: campo activo, «Aceptar», fila seleccionada, error. (2) El
+dato va en `--fs-4` monoespaciado sobre campo opaco. (3) Etiquetas y notas en
+`--fs-2` atenuado. (4) El contenedor (tarjetas, barras) es vidrio, sin color
+propio.
+**Verificado:** capturas a 380×844 en los tres temas.
+
+### D4. Fondo a pantalla completa ✅ (2026-12-29)
+**Desarrollo:** `--backdrop` cubre toda la ventana, bajo barras y tarjetas.
+Es un fondo generado por CSS (dos focos de luz sobre base oscura o clara),
+no una fotografía: no se indicó ninguna imagen. Cambiarlo por una foto es
+sustituir el valor de `--backdrop`.
+**Límite:** el contenido no pasa por debajo de las barras; el desenfoque de
+las barras actúa sobre el fondo, y el de la hoja de Ajustes sobre la pantalla.
+
+### D5. Vidrio en capas ✅ (2026-12-29)
+**Desarrollo:** tres capas con tokens por tema. `--glass-1` tarjetas, tiles,
+filas y acciones (translúcido, sin blur). `--glass-2` barra superior, ruta y
+teclas (blur 16px). `--glass-3` hoja de Ajustes (blur, casi opaca). Borde
+`--glass-edge` y filo superior `--glass-rim`. `--surface-2` pasa a ser una
+capa clara translúcida. Los campos de datos siguen opacos.
+**Seguridad de lectura:** el blur solo va en dos barras fijas y la hoja (coste
+de GPU en terminales Zebra). Sin `backdrop-filter` el vidrio sigue legible:
+la opacidad del tinte basta. `prefers-reduced-transparency` → capas opacas.
+
+### D6. Luz ambiental ✅ (2026-12-29)
+**Desarrollo:** dos focos en el fondo (ámbar de seguridad arriba a la
+izquierda, azul frío abajo a la derecha) y halos `--glow-accent` /
+`--glow-danger` en lo que pide atención.
+
+**Tema Sol:** sin vidrio, sin blur y sin halos. Existe para sol directo; sigue
+opaco y con bordes negros.
+
+**Verificado (D3–D6):** `tests/contrast_check.py` (nuevo) mide el contraste
+sobre los píxeles renderizados — axe-core no puede juzgar texto sobre
+degradados o capas translúcidas —: 3 temas × 7 pantallas, 0 textos bajo WCAG
+AA. Control negativo: con `--muted` oscurecido falla (33 textos). `a11y_audit.py`
+0/0, `touch_audit.py`, `modern2_list.py` y `android_esc.js` en verde. Título
+«ENTRADA MERCANCIA» entero a 380px.
+**Sin comprobar:** rendimiento del blur en un terminal Zebra real; aspecto en
+el WebView de Android; host real.
+
+---
+
+## HOST REAL — pantallas sin depender de las marcas (2026-12-29)
+
+> Origen: primera prueba contra la app RF real (entorno de pruebas del
+> usuario, vía su Ubuntu de WSL). El usuario avisó: las marcas `L0#`, `L2#`,
+> `L3#`… solo existen en pruebas; en producción no. Decisión del usuario:
+> resolverlo **solo dentro de `/modern2`**, sin tocar el servidor.
+
+### Qué se midió
+- 28 pantallas recorridas (menús con dígitos, «9. Salir» y ESC; nunca Enter
+  en formularios). Marcas vistas: `MU#` menú · `L0#` login · `L1#` opción
+  numerada · `L3#` lista con cursor · `M0#`/`ME#` mensaje / error · `E2#`,
+  `E4#`, `E8#`, `V1#`, `VS#`, `Q1#`, `Q2#` formularios · una sin marca.
+- Las plantillas del disco no llevan marcas: las añade la app al pintar
+  cuando está activo su parámetro de control «TrfVelocity». Afecta a dos
+  filas: la 0 (título) y la 11 (barra de estado).
+- La marca no es fiable ni en pruebas: «Sel.CLIENTE» llega como `MU#` y es
+  un formulario.
+- Atributos del host: sin colores ni vídeo inverso. Negrita = fila
+  seleccionada de una lista; subrayado = campo con foco. El servidor no los
+  envía al navegador, así que no se usan (decisión: solo `/modern2`).
+
+### H1. La fila 0 es el título, no cuerpo ✅
+**Problema:** el título salía repetido dentro de la tarjeta, con su marca
+(«E2#  Seleccionar Albaran»).
+**Desarrollo:** `headerInfo()` — la fila 0 es título si lleva marca o si es
+un rótulo centrado sin campos. Entonces el cuerpo empieza en la fila 1. Las
+pantallas del shell y las plantillas sueltas (empiezan en la columna 0 o
+llevan campos) conservan su fila 0 en el cuerpo.
+
+### H2. La barra de estado, en los dos formatos ✅
+| Pruebas | Producción | Resultado |
+|---|---|---|
+| `ZZ1Buscar 2Listado` | `F1-Buscar F2-Listado` | botones F1 y F2 |
+| `ZZEsc-Salir` | `Esc-Salir` | botón ESC |
+| `ZZEnter`, `ZZ` | `Enter`, vacío | nada (ya está «Aceptar») |
+| `#texto` | `texto` | error |
+| `@texto` | `texto` | aviso |
+| `ZZoperario1` | `operario1` | línea de estado discreta |
+
+**Corrección de paso:** `/modern2` tenía `@` como error y `#` como aviso. En
+la app es al revés (`#` error, `@` aviso).
+**Límite:** en producción un error llega sin marca y no se distingue de un
+texto de estado: se muestra como texto, sin rojo ni pitido.
+
+### H3. Mensajes del host como diálogo ✅
+**Problema:** `M0#`/`ME#` salían como texto de terminal con la caja «Escribir
+en el terminal».
+**Desarrollo:** tipo `message`: sin campos, sin opciones numeradas, con
+título. Tarjeta con el texto y botón «Aceptar» (ENTER); en rojo si el título
+dice error. Un `[` suelto dentro de un mensaje de error de Java ya no cuenta
+como campo: un campo abre y cierra en la misma fila.
+
+### H4. Listas sin marca ✅
+**Desarrollo:** `isListScreen()` — es lista si no hay campos ni opciones
+numeradas, cada fila del cuerpo empieza con un único espacio y el cursor está
+en la columna 0 de una fila con texto. Así pinta la app las listas; un
+mensaje es prosa desde la columna 0. La marca `L2`/`L3`, cuando existe, se
+usa como ayuda.
+**Límite:** medido con una sola lista real (`L3#`). No se ha visto ninguna
+`L2#`, ni `MC#`/`MW#`.
+
+**Verificado:**
+- `tests/parser_selftest.js`: 8 pantallas reales (estructura grabada, datos
+  inventados) clasificadas igual **con marcas y sin ellas**; barra de estado
+  en los dos formatos.
+- `tests/modern2_list.py`: DOM de formulario, lista, mensaje y menú en
+  formato de pruebas y de producción. El error de la barra de estado solo en
+  formato de pruebas: en producción llega sin marca y se prueba como texto.
+- Host real, capturas antes/después en el portátil del usuario: formulario
+  sin título duplicado y con F1/F2, mensaje como tarjeta, lista sin la fila
+  «ZZEnter».
+- `a11y_audit.py` 0/0, `touch_audit.py`, `contrast_check.py` en verde.
+
+**Segunda pasada (2026-12-30):** recorrido el resto de «Utilidades» (marcas
+nuevas `TA#`, `T1#`, `U1#`, `A0#`, `W0#` y otra lista `L3#`). Dos reglas
+afinadas con lo visto:
+- Una lista puede pintar sus filas desde la columna 0. Lo que la delata es
+  la barra de estado: la app solo ofrece «Enter» («Enter», «Enter-Selec
+  Clear») donde Enter elige una fila. `isListScreen()` acepta cualquiera de
+  las dos señales (pie con Enter, o filas sangradas).
+- Una pantalla con título que muestra un `<dato>` sin campos editables
+  («Check terminal») es un formulario de solo lectura, no un mensaje.
+
+**Comprobación sobre todo lo grabado:** las 44 pantallas reales distintas
+pasadas por el parser tal como llegan y sin marcas → **0 cambian de tipo ni
+de teclas** (script `check_corpus.js` en la carpeta de demo del portátil; las
+pantallas grabadas no se suben: llevan datos del entorno de pruebas). Esa
+cifra prueba que el resultado es el **mismo** con y sin marcas, no que el
+tipo sea el correcto: eso se revisó a mano, pantalla por pantalla, con las
+capturas. No se puede repetir desde el repositorio; lo que sí queda en él son
+las estructuras copiadas al selftest.
+
+**Observado y no tocado:** el título «Reorganización» llega como
+«ReorganizaciM-sn». Es la app de ese entorno pintando la tilde en notación
+de terminal sin configuración regional; no es de `/modern2`. En formularios
+con la etiqueta en su propia línea («Descripcion:»), cada fila de dato
+repite la etiqueta.
+
+**Sin comprobar:** el formato de producción solo se ha simulado (quitando las
+marcas a pantallas reales); no se ha podido apagar el parámetro. La tecla F2
+«Listado» no abrió nada en el formulario probado. Faltan por recorrer el
+resto de «Utilidades» y las pantallas a las que solo se llega con datos.
+
+---
+
 ## Orden propuesto de implementación
 
 1. ~~C1 (tema sol)~~ ✅ hecho.

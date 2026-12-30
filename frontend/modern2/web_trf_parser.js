@@ -80,6 +80,21 @@
         return text.trim();
     }
 
+    // Row 0 of the RF app is its title bar. The test environment tags it
+    // ("E2#  Seleccionar Albaran", control parameter TrfVelocity); production
+    // paints only the centred caption. Either way it is the title, not body:
+    //   tag      the 2-char screen id when present ("" otherwise) — a hint only
+    //   isTitle  tagged, or a centred caption with no field on the row
+    // Shell screens ("Selecciona el branch:") and bare templates start at
+    // column 0 or carry fields, so their row 0 stays in the body.
+    function headerInfo(rows) {
+        var raw = rowText(rows, HEADER_ROW);
+        var tag = /^[A-Z0-9]{2}#/.test(raw) ? raw.slice(0, 2) : "";
+        var text = (tag ? raw.slice(3) : raw).trim();
+        var centred = /^\s{2,}\S/.test(raw) && !/[\[\]<>]/.test(raw) && text.length <= 30 && !MENU_ROW_RE.test(text);
+        return { tag: tag, title: text, isTitle: !!tag || centred };
+    }
+
     // Splits a row into text runs, [input] fields and <data> fields. A field
     // whose closing delimiter is missing, or overwritten by the next field,
     // ends where the next field starts (same rule as the Velocity script).
@@ -184,7 +199,9 @@
 
     function hasFields(rows, from, to) {
         for (var r = from; r <= to; r++) {
-            if (/[\[<]/.test(rowText(rows, r)) && tokenize(rowText(rows, r)).some(function (t) {
+            // A field opens AND closes on its row: the stray "[class" of a
+            // wrapped Java error message is prose, not an input.
+            if (/\[[^\[\]]*\]/.test(rowText(rows, r)) && tokenize(rowText(rows, r)).some(function (t) {
                 return t.type === "input";
             })) return true;
         }
@@ -218,19 +235,59 @@
     }
 
     // Picks a renderer for the snapshot. Pure (no DOM): see selfTest().
-    // modern2: no prefix convention — the content decides. Screens with
+    // modern2: the content decides, with one prefix kept from /modern: the
+    // host marks selection lists with "L2#"/"L3#" in the header. Screens with
     // editable [fields] render as forms; menu.xml screens (numbered rows like
     // "1 Entradas") render as menus; the rest fall back to terminal.
     function classify(rows, cursor) {
         var r;
+        var header = headerInfo(rows);
         for (r = 0; r < rows.length; r++) if (POINTER_RE.test(String(rows[r] || ""))) return "pointer";
         var cRow = cursor && cursor.length ? Number(cursor[0]) : -1;
         var before = String(rows[cRow] || "").slice(0, cursor && cursor.length > 1 ? Number(cursor[1]) : undefined);
         if (PROMPT_RE.test(before)) return "prompt";
         if (hasFields(rows, 0, BODY_LAST)) return "form";
         if (hasLabeledData(rows, 0, BODY_LAST)) return "form";
+        // A titled screen that shows a <dato> is a read-only form (the scan
+        // check "Check terminal"), never a message: its value must stay visible.
+        if (header.isTitle && hasDataField(rows, BODY_FIRST, BODY_LAST)) return "form";
+        // No fields: a selection list, a menu or a message. The L2/L3 tag
+        // settles a list where the host sends one; without it the content
+        // decides (see isListScreen). Lists go before menus: an item that
+        // starts with a number (" 1 PALET A") is not a menu option.
+        if (/^L[23]$/.test(header.tag) || isListScreen(rows, cursor)) return "list";
         if (isMenuScreen(rows)) return "menu";
+        if (header.isTitle) return "message";
         return "terminal";
+    }
+
+    // A cursor-selection list, told without any tag (measured on the real
+    // host, 2026-12-29/30). The cursor rests on column 0 of the selected
+    // item, and one of two things holds:
+    //   - the status bar offers Enter ("Enter", "Enter-Selec Clear"): the app
+    //     only says so where Enter picks a row;
+    //   - every item is painted indented (" 000001 01/01/26").
+    // A message is prose from column 0 with an empty status bar.
+    function isListScreen(rows, cursor) {
+        if (!headerInfo(rows).isTitle) return false;
+        var cRow = cursor && cursor.length ? Number(cursor[0]) : -1;
+        if (Number(cursor && cursor[1]) !== 0 || cRow < BODY_FIRST || cRow > BODY_LAST ||
+            !String(rows[cRow] || "").trim()) return false;
+        if (/^(ZZ)?(enter|intro)\b/i.test(String(rows[FOOTER_ROW] || "").trim())) return true;
+        for (var r = BODY_FIRST; r <= BODY_LAST; r++) {
+            var text = String(rows[r] || "");
+            if (text.trim() && !/^ +\S/.test(text)) return false;
+        }
+        return true;
+    }
+
+    // A row that holds ONLY <dato> fields. Prose that merely contains
+    // brackets ("Stock <0> insuficiente", "Pulse <ENTER>") is still a message.
+    function hasDataField(rows, from, to) {
+        for (var r = from; r <= to; r++) {
+            if (/^\s*(<[^<>]*>\s*)+$/.test(rowText(rows, r))) return true;
+        }
+        return false;
     }
 
     // menu.xml navigation screens: at least two numbered rows ("1 Entradas",
@@ -697,7 +754,7 @@
 
         // modern2: prefix-less screens put content on row 0 too (e.g. the
         // order number of s_entsel.v1 sits on the very first row).
-        for (var r = 0; r <= BODY_LAST; r++) {
+        for (var r = ctx.bodyFirst; r <= BODY_LAST; r++) {
             var line = rowText(rows, r);
             var trimmed = line.trim();
             if (!trimmed) continue;
@@ -705,6 +762,18 @@
                 flushGroup();
                 card.appendChild(el("hr", "m-sep"));
                 borrow = ""; borrowKind = ""; // separator resets the label chain
+                continue;
+            }
+            // "<ENTER>-Mas..." is the pager of an option list, not a <dato>:
+            // a button that sends ENTER.
+            var pager = /^<\s*(?:ENTER|INTRO)\s*>\s*-?\s*(.*)$/i.exec(trimmed);
+            if (pager) {
+                flushGroup();
+                var more = el("button", "m-btn m-pager", pager[1] || "Mas...");
+                more.type = "button";
+                more.addEventListener("click", sendFn(ctx, { type: "key", name: "ENTER" }));
+                card.appendChild(more);
+                borrow = ""; borrowKind = "";
                 continue;
             }
             var lineTokens = tokenize(line);
@@ -839,15 +908,33 @@
     // ------------------------------------------------------------------ lists
     // Host owns the selection: tap = arrows until the row, tap on the selected
     // row = Enter. The next snapshot moves the highlight.
+    // target/selected are positions in the rendered list (not screen rows): a
+    // blank or footer row between two items must not count as an arrow.
     function listTap(target, selected, ctx) {
         return function () {
-            if (target === selected || selected < 0) {
+            // Host cursor is not on any item: we cannot know which one ENTER
+            // would open, so a tap sends nothing (the arrow keys still work).
+            if (selected < 0) return;
+            if (target === selected) {
                 ctx.send({ type: "key", name: "ENTER" });
                 return;
             }
             var name = target > selected ? "DOWN" : "UP";
             for (var i = Math.abs(target - selected); i > 0; i--) ctx.send({ type: "key", name: name });
         };
+    }
+
+    // Footer of a list. Rows 1-10 are ALWAYS list rows (host convention: the
+    // footer lives on row 11), so an item is never dropped. From row 11 on, a
+    // row is footer only when it STARTS as one: a host message (@/#) or a key
+    // hint with a worded label ("F3-Salir"). "F1-02-03 12 UD" or "PALET ESC 4"
+    // stay list rows.
+    function isListFooterRow(rowIndex, text) {
+        text = String(text || "");
+        // Row 11 IS the app's status bar, whatever it says: in production an
+        // operator name or an error arrives there with no marker at all.
+        if (rowIndex === FOOTER_ROW) return true;
+        return rowIndex > FOOTER_ROW && /^\s*([@#]|(F[1-8]|ESC)\s*-\s*[A-Za-z\u00C0-\u017F])/i.test(text);
     }
 
     function listRow(text, isSelected, onTap) {
@@ -867,11 +954,17 @@
         // Lists may run past the default 10-row body when the host fills the
         // screen: render every populated row so long lists scroll, not truncate.
         var last = Math.max(BODY_LAST, bodyLast(rows, false));
+        var items = [];
         for (var r = BODY_FIRST; r <= last; r++) {
             var text = rowText(rows, r);
-            if (!text.trim()) continue;
-            list.appendChild(listRow(text.replace(/\s+$/, ""), r === cursorRow, listTap(r, cursorRow, ctx)));
+            if (!text.trim() || isListFooterRow(r, text)) continue; // key hints go to the footer
+            items.push({ row: r, text: text.replace(/\s+$/, "") });
         }
+        var selected = -1;
+        items.forEach(function (item, i) { if (item.row === cursorRow) selected = i; });
+        items.forEach(function (item, i) {
+            list.appendChild(listRow(item.text, i === selected, listTap(i, selected, ctx)));
+        });
         body.appendChild(list);
     }
 
@@ -963,7 +1056,51 @@
         body.appendChild(box);
     }
 
+    // Host dialog (info / error / warning): a title and a few rows of wrapped
+    // prose, no fields. The quick-key bar closes it (Aceptar / Volver).
+    function renderMessage(body, rows, header, ctx) {
+        var lines = [];
+        for (var r = BODY_FIRST; r <= BODY_LAST; r++) {
+            var text = rowText(rows, r).trim();
+            if (text) lines.push(text);
+        }
+        var isError = header.tag === "ME" || /error/i.test(header.title);
+        var card = el("section", "m-card m-dialog" + (isError ? " is-error" : ""));
+        card.setAttribute("role", isError ? "alert" : "status");
+        card.appendChild(el("p", "m-dialog-text", lines.join(" ")));
+        var ok = el("button", "m-btn m-btn-primary", "Aceptar");
+        ok.type = "button";
+        ok.addEventListener("click", sendFn(ctx, { type: "key", name: "ENTER" }));
+        card.appendChild(ok);
+        body.appendChild(card);
+    }
+
     // ------------------------------------------------------------------ footer
+    // Row 11 is the app's status bar. What it holds, in both formats:
+    //   test env (TrfVelocity on)   production (off)
+    //   "ZZ1Buscar 2Listado"        "F1-Buscar F2-Listado"     -> keys
+    //   "ZZEsc-Salir" / "ZZEnter"   "Esc-Salir" / "Enter"      -> keys / none
+    //   "#texto"                    "texto"                    -> error
+    //   "@texto"                    "texto"                    -> info
+    //   "ZZoperario1"               "operario1"                -> status
+    // Without the markers an error cannot be told from a status text: it is
+    // shown as plain text either way.
+    function parseFooter(text) {
+        var t = String(text || "").trim();
+        var tagged = /^ZZ/.test(t);
+        if (tagged) t = t.slice(2).trim();
+        if (!t || /^(enter|intro)$/i.test(t)) return { kind: "none", text: "", actions: [] };
+        if (t.charAt(0) === "#") return { kind: "error", text: t.slice(1).trim(), actions: [] };
+        if (t.charAt(0) === "@") return { kind: "info", text: t.slice(1).trim(), actions: [] };
+        // "ZZ" footers drop the F and the dash of each key: "1Buscar" is F1-Buscar.
+        if (tagged) t = t.replace(/(^|\s)([1-8])(?=[A-Za-z\u00C0-\u017F])/g, "$1F$2-");
+        // Key hints START with a key and a worded label ("F1-Buscar ..."). A
+        // sentence that merely mentions one ("Ubicacion F2-01 llena") is text.
+        var actions = /^(F[1-8]|ESC|ENTER|INTRO)\s*[-.,]?\s*[A-Za-z\u00C0-\u017F]/i.test(t) ? parseFooterActions(t) : [];
+        if (actions.length) return { kind: "keys", text: t, actions: actions };
+        return { kind: "status", text: t, actions: [] };
+    }
+
     // Footer row: "@"/"#" marks a host message (never parsed for keys, so a
     // digit inside "Ubicacion 3 no existe" does not become an F3 button).
     // Otherwise "F1-Todas ESC-Salir" style blocks become action buttons; a
@@ -991,11 +1128,12 @@
     }
 
     function renderFooter(footerEl, messageEl, text, ctx) {
-        text = text.trim();
-        if (!text) return;
-        if (/^[@#]/.test(text)) {
-            var kind = text.charAt(0) === "@" ? "error" : "info";
-            messageEl.textContent = text.slice(1).trim();
+        var parsed = parseFooter(text);
+        if (parsed.kind === "none") return;
+        if (parsed.kind === "error" || parsed.kind === "info") {
+            // The app marks errors with "#" and notices with "@" (StatusBar).
+            var kind = parsed.kind;
+            messageEl.textContent = parsed.text;
             messageEl.hidden = !messageEl.textContent;
             // C2 — host errors (@) also double-encode the field state: the
             // message banner turns danger-red (already) and every editable
@@ -1011,21 +1149,14 @@
             }
             return;
         }
-        // One text row can carry several lines of key hints; render each.
-        text.split(/\n+/).forEach(function (part) {
-            if (part.trim()) renderFooterLine(footerEl, messageEl, part.trim(), ctx);
-        });
-    }
-
-    function renderFooterLine(footerEl, messageEl, text, ctx) {
-        var actions = parseFooterActions(text);
-        if (!actions.length) {
-            messageEl.textContent = text;
-            messageEl.classList.add("is-info");
+        if (parsed.kind === "status") {
+            // Neutral text of the status bar (operator, printer): a quiet line.
+            messageEl.textContent = parsed.text;
+            messageEl.classList.add("is-info", "is-status");
             messageEl.hidden = false;
             return;
         }
-        actions.forEach(function (a) {
+        parsed.actions.forEach(function (a) {
             var button = el("button", "m-action" + (a.key === "ESC" ? " is-back" : ""));
             button.type = "button";
             button.dataset.key = a.key;
@@ -1049,8 +1180,8 @@
      *   options.onScan(input)      — optional, adds a camera button per field
      *   options.numericKeyboard    — numeric soft keyboard for quantity labels
      *   options.titleEl            — element that receives the screen title
-     * Returns the screen kind ("form", "menu", "list", "pointer", "prompt",
-     * "terminal") or false when it fell back to raw text.
+     * Returns the screen kind ("form", "menu", "list", "message", "pointer",
+     * "prompt", "terminal") or false when it fell back to raw text.
      */
     function render(root, snapshot, options) {
         var rows = (snapshot && snapshot.rows) || [];
@@ -1066,8 +1197,9 @@
         };
         try {
             var kind = classify(rows, cursor);
-            var title = titleFromRow(rowText(rows, HEADER_ROW));
-            if (options.titleEl) options.titleEl.textContent = title || "Terminal RF";
+            var header = headerInfo(rows);
+            ctx.bodyFirst = header.isTitle ? BODY_FIRST : 0; // the title bar is not body
+            if (options.titleEl) options.titleEl.textContent = header.title || "Terminal RF";
 
             root.replaceChildren();
             root.dataset.kind = kind;
@@ -1083,6 +1215,7 @@
             else if (kind === "pointer") renderPointer(body, rows, ctx);
             else if (kind === "prompt") renderPrompt(body, rows, cursor, ctx);
             else if (kind === "terminal") renderTerminal(body, rows, cursor, ctx);
+            else if (kind === "message") renderMessage(body, rows, header, ctx);
             else renderForm(body, rows, ctx);
 
             // Attach the body BEFORE rendering the footer: C2 marks the
@@ -1096,6 +1229,7 @@
             var last = lastRow(rows);
             for (var f = BODY_LAST + 1; f <= last; f++) {
                 var ftext = rowText(rows, f).trim();
+                if (kind === "list" && !isListFooterRow(f, ftext)) continue; // a list row, already rendered
                 if (ftext && !/[\\[<]/.test(ftext)) renderFooter(footer, message, ftext, ctx);
             }
             root.appendChild(message);
@@ -1119,6 +1253,8 @@
         classify: classify,
         pairRow: pairRow,
         parseFooterActions: parseFooterActions,
+        parseFooter: parseFooter,
+        headerInfo: headerInfo,
         isNumericLabel: isNumericLabel,
         fieldKeyboard: fieldKeyboard,
         submitMessage: submitMessage,

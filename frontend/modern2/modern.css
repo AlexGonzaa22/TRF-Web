@@ -9,8 +9,8 @@
     --rf-scale: 1;
     --bg: #14171a;
     --surface: #1d2125;
-    --surface-2: #262b30;
-    --line: #353b42;
+    --surface-2: rgba(255, 255, 255, .08); /* capa clara sobre el vidrio */
+    --line: #3d444c;
     --text: #f1f3f2;
     --muted: #a7aeb4;
     --accent: #ffc21a;
@@ -25,7 +25,7 @@
     --field-line: #59616a;
     --select-bg: #3a3214;
     --shadow: 0 8px 28px rgba(0, 0, 0, .45);
-    --radius: 10px;
+    --radius: 8px;
     --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --mono: ui-monospace, "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
     /* Escala de 8px (8/12/16/24/32...) y jerarquia de alturas por tipo de
@@ -35,14 +35,38 @@
     --h-compact: 48px; /* input compacto, boton secundario, boton icono */
     --gap-field: 12px; /* separacion entre campos/pares */
     --pad-card: 16px;  /* padding interno de tarjetas/paneles */
-    --tap: 52px;       /* objetivo tactil grande heredado (tiles, filas de lista) */
+    --tap: 56px;       /* objetivo tactil grande heredado (tiles, filas de lista) */
+    /* Escala tipografica modular (razon 1.2, base 1rem = 17px x --rf-scale).
+       Todo font-size usa uno de estos pasos (tests/design_tokens_check.js):
+       1 pistas de tecla · 2 etiquetas y notas · 3 texto y botones
+       4 datos, campos y titulo de pantalla · 5 titulo de hoja */
+    --fs-1: .694rem;
+    --fs-2: .833rem;
+    --fs-3: 1rem;
+    --fs-4: 1.2rem;
+    --fs-5: 1.44rem;
+    /* Vidrio en capas sobre un fondo a pantalla completa con luz ambiental.
+       0 fondo (--backdrop) · 1 tarjetas y filas · 2 barras fijas (con blur)
+       · 3 hojas superpuestas. Los campos de datos siguen opacos. */
+    --backdrop:
+        radial-gradient(120% 56% at 12% 0%, rgba(255, 194, 26, .22), transparent 62%),
+        radial-gradient(96% 48% at 100% 100%, rgba(56, 148, 212, .20), transparent 62%),
+        #0d1013;
+    --glass-1: rgba(42, 47, 53, .64);
+    --glass-2: rgba(22, 25, 29, .72);
+    --glass-3: rgba(18, 21, 24, .88);
+    --glass-edge: rgba(255, 255, 255, .11);
+    --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .07);
+    --blur: blur(16px) saturate(140%);
+    --glow-accent: 0 0 24px color-mix(in srgb, var(--accent) 34%, transparent);
+    --glow-danger: 0 0 32px color-mix(in srgb, var(--danger) 38%, transparent);
     color-scheme: dark;
 }
 
 :root[data-theme="light"] {
     --bg: #f4f5f2;
     --surface: #ffffff;
-    --surface-2: #e9ebe6;
+    --surface-2: rgba(21, 25, 28, .07);
     --line: #c9cec6;
     --text: #15191c;
     --muted: #535b61;
@@ -58,6 +82,16 @@
     --field-line: #7d858b;
     --select-bg: #fff1c2;
     --shadow: 0 8px 28px rgba(0, 0, 0, .18);
+    --backdrop:
+        radial-gradient(120% 56% at 12% 0%, rgba(255, 194, 26, .30), transparent 62%),
+        radial-gradient(96% 48% at 100% 100%, rgba(56, 148, 212, .20), transparent 62%),
+        #eceee9;
+    --glass-1: rgba(255, 255, 255, .70);
+    --glass-2: rgba(255, 255, 255, .74);
+    --glass-3: rgba(250, 251, 249, .92);
+    --glass-edge: rgba(21, 25, 28, .14);
+    --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .8);
+    --glow-accent: 0 0 24px color-mix(in srgb, var(--accent) 55%, transparent);
     color-scheme: light;
 }
 
@@ -83,6 +117,16 @@
     --field-line: #000000;
     --select-bg: #ffe98a;
     --shadow: 0 4px 0 rgba(0, 0, 0, .9);
+    /* Sol directo: sin vidrio, sin blur y sin brillos. Opaco y maximo contraste. */
+    --backdrop: #ffffff;
+    --glass-1: #ffffff;
+    --glass-2: #ffffff;
+    --glass-3: #ffffff;
+    --glass-edge: #000000;
+    --glass-rim: 0 0 0 0 transparent;
+    --blur: none;
+    --glow-accent: 0 0 0 0 transparent;
+    --glow-danger: 0 0 0 0 transparent;
     color-scheme: light;
 }
 /* Sun: hard black borders on every control (guantes + sol directo). */
@@ -114,7 +158,7 @@ body.modern-page {
     display: grid;
     grid-template-rows: auto 1fr auto;
     height: 100dvh;
-    background: var(--bg);
+    background: var(--backdrop);
     color: var(--text);
     font-family: var(--ui);
     line-height: 1.35;
@@ -149,7 +193,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     align-items: center;
     gap: 8px;
     min-height: 56px;
-    padding: 4px 8px 4px 12px;
+    padding: 4px 8px;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
 }
@@ -175,7 +219,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     background: var(--surface);
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
-    font-size: .8rem;
+    font-size: var(--fs-2);
     font-weight: 650;
     color: var(--muted);
     white-space: nowrap;
@@ -193,7 +237,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     white-space: nowrap;
     padding: 4px 8px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 8px;
     background: transparent;
     color: var(--muted);
     font: inherit;
@@ -205,9 +249,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: 1.15rem;
+    font-size: var(--fs-4);
     font-weight: 750;
-    letter-spacing: .01em;
+    letter-spacing: -.02em; /* a 380px cabe "ENTRADA MERCANCIA" entero */
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -216,9 +260,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-conn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex: 0 0 auto;
-    font-size: .8rem;
+    font-size: var(--fs-2);
     font-weight: 650;
     color: var(--muted);
 }
@@ -246,7 +290,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface-2);
-    font-size: 1.2rem;
+    font-size: var(--fs-4);
 }
 .m-icon-btn[hidden] { display: none; }
 
@@ -291,7 +335,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     display: grid;
     grid-template-columns: minmax(0, auto) minmax(0, 1fr);
     align-items: center;
-    column-gap: 10px;
+    column-gap: 8px;
 }
 .m-pair.is-inline > .m-label {
     grid-row: 1;
@@ -315,7 +359,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex: 0 1 auto;
     min-width: 0;
 }
@@ -350,7 +394,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-row.m-group-row > .m-pair-line > .m-pair-line-sib {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex: var(--w, 8) 1 0;
     min-width: 0;
 }
@@ -366,7 +410,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 
 .m-label {
-    font-size: .82rem;
+    font-size: var(--fs-2);
     line-height: 1.25;
     font-weight: 700;
     color: var(--muted);
@@ -385,7 +429,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     background: var(--field-bg);
     color: var(--field-fg);
     font-family: var(--mono);
-    font-size: 1.1rem;
+    font-size: var(--fs-4);
     font-weight: 700;
     letter-spacing: .03em;
 }
@@ -441,11 +485,11 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-sn-btn {
     min-width: 56px;
     min-height: 48px;
-    border-radius: 10px;
+    border-radius: 8px;
     border: 2px solid var(--line);
     background: var(--surface);
     color: var(--text);
-    font-size: 1.15rem;
+    font-size: var(--fs-4);
     font-weight: 800;
 }
 .m-sn-btn.is-yes { border-color: var(--ok); color: var(--ok); }
@@ -480,19 +524,19 @@ button:disabled { opacity: .45; cursor: not-allowed; }
    background. */
 .m-pair.is-data:not(.is-continuation) {
     background: var(--surface-2);
-    border-radius: 6px;
+    border-radius: 8px;
     padding: 4px 8px;
 }
 
 /* Action buttons: key and description as separate, readable parts */
-.m-action { display: inline-flex; align-items: center; gap: 6px; }
+.m-action { display: inline-flex; align-items: center; gap: 8px; }
 .m-action-key { font-weight: 800; }
 
 .m-value {
     min-height: 2.2rem;
-    padding: 6px 0;
+    padding: 8px 0;
     font-family: var(--mono);
-    font-size: 1.15rem;
+    font-size: var(--fs-4);
     font-weight: 700;
     word-break: break-all;
 }
@@ -504,15 +548,15 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     gap: 4px 12px;
     /* V4: same look as .m-pair.is-data — one style for read-only data. */
     padding: 4px 8px;
-    border-radius: 6px;
+    border-radius: 8px;
     background: var(--surface-2);
 }
 .m-value.is-empty { color: var(--muted); font-weight: 400; }
-.m-kv-key { font-size: .82rem; font-weight: 700; color: var(--muted); }
-.m-kv-val { font-family: var(--mono); font-weight: 700; font-size: 1.1rem; }
+.m-kv-key { font-size: var(--fs-2); font-weight: 700; color: var(--muted); }
+.m-kv-val { font-family: var(--mono); font-weight: 700; font-size: var(--fs-4); }
 
 .m-text { margin: 0; font-weight: 600; white-space: pre-wrap; }
-.m-lead { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.m-lead { margin: 0; font-size: var(--fs-3); font-weight: 700; }
 .m-sep { border: 0; border-top: 1px solid var(--line); margin: 8px 0; width: 100%; }
 
 /* C3 — range grids (s_invent_info: readonly Al/Ps/Es cells, Desde/Hasta
@@ -520,11 +564,11 @@ button:disabled { opacity: .45; cursor: not-allowed; }
    not another flat row. Token-only: no new colors. */
 .m-range-title {
     display: inline-block;
-    padding: 2px 10px;
+    padding: 2px 12px;
     border-radius: 999px;
     background: color-mix(in srgb, var(--accent) 18%, transparent);
     color: var(--accent-strong);
-    font-size: .72rem;
+    font-size: var(--fs-1);
     font-weight: 800;
     letter-spacing: .08em;
     text-transform: uppercase;
@@ -537,20 +581,20 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-range-block {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    gap: 8px;
 }
 .m-range-cell {
     display: flex;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
-    padding: 4px 6px;
+    padding: 4px 8px;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: 8px;
     background: var(--surface-2);
 }
 .m-range-label {
-    font-size: 0.7rem;
+    font-size: var(--fs-1);
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--muted);
@@ -558,7 +602,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .m-range-value {
     font-family: var(--mono);
-    font-size: 1rem;
+    font-size: var(--fs-3);
     font-weight: 700;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -566,7 +610,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 
 /* menu.xml navigation menus (numbered rows -> touch tiles) */
-.m-menu { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.m-menu { display: grid; grid-template-columns: 1fr; gap: 8px; }
 @media (min-width: 560px) { .m-menu { grid-template-columns: 1fr 1fr; } }
 
 .m-tile {
@@ -574,12 +618,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     align-items: center;
     gap: 12px;
     min-height: 56px;
-    padding: 8px 14px;
+    padding: 8px 16px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
     text-align: left;
-    font-size: 1.05rem;
+    font-size: var(--fs-3);
     font-weight: 700;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -592,12 +636,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     flex: 0 0 auto;
     min-width: 36px;
     height: 36px;
-    padding: 0 6px;
+    padding: 0 8px;
     border-radius: 8px;
     background: var(--accent);
     color: var(--accent-fg);
     font-family: var(--mono);
-    font-size: 1.1rem;
+    font-size: var(--fs-4);
     font-weight: 800;
 }
 
@@ -614,7 +658,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     background: var(--surface);
     text-align: left;
     font-family: var(--mono);
-    font-size: 1rem;
+    font-size: var(--fs-3);
     font-weight: 700;
 }
 .m-list-text { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -652,17 +696,31 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Host footer: message + F-key actions */
 .m-message {
-    padding: 10px;
+    padding: 12px;
     border-radius: var(--radius);
     background: var(--danger-bg);
     color: var(--danger-fg);
     border: 2px solid var(--danger);
-    font-size: 1rem;
+    font-size: var(--fs-3);
     font-weight: 750;
     text-align: center;
 }
 .m-message.is-info { background: var(--surface-2); color: var(--text); border-color: var(--line); }
 .m-message[hidden], .m-actions[hidden] { display: none; }
+/* Status bar text of the host (operator, printer): present but quiet. */
+.m-message.is-status {
+    padding: 4px 12px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--muted);
+    font-size: var(--fs-2);
+    font-weight: 650;
+}
+/* Host dialog (info / error): the message is the screen. */
+.m-dialog { display: flex; flex-direction: column; gap: 16px; }
+.m-dialog-text { margin: 0; font-size: var(--fs-4); font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.m-dialog.is-error { border-color: var(--danger); box-shadow: var(--glow-danger); }
+.m-dialog.is-error .m-dialog-text::before { content: "⚠ "; color: var(--danger); }
 
 .m-actions {
     display: grid;
@@ -683,12 +741,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .m-action-key {
     flex: 0 0 auto;
-    padding: 3px 7px;
-    border-radius: 6px;
+    padding: 4px 8px;
+    border-radius: 8px;
     background: var(--surface-2);
     border: 1px solid var(--line);
     font-family: var(--mono);
-    font-size: .8rem;
+    font-size: var(--fs-2);
     font-weight: 800;
 }
 .m-action-label { min-width: 0; overflow-wrap: anywhere; }
@@ -709,8 +767,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 /* ------------------------------------------------------------- quick keys */
 .m-keybar {
     display: flex;
-    gap: 6px;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
     background: var(--surface);
     border-top: 1px solid var(--line);
 }
@@ -727,12 +785,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     border-radius: var(--radius);
     background: var(--surface-2);
     font-weight: 750;
-    font-size: .95rem;
+    font-size: var(--fs-3);
 }
-.m-key small { font-size: .65rem; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+.m-key small { font-size: var(--fs-1); font-weight: 700; color: var(--muted); letter-spacing: .04em; }
 .m-key.is-primary { flex-grow: 1.4; background: var(--accent); color: var(--accent-fg); border-color: transparent; }
 .m-key.is-primary small { color: inherit; opacity: .75; }
-.m-key[data-list-only] { display: none; font-size: 1.3rem; }
+.m-key[data-list-only] { display: none; font-size: var(--fs-4); }
 .m-keybar.is-list .m-key[data-list-only] { display: flex; }
 .m-keybar.is-list #keyboard-toggle { display: none; }
 
@@ -741,12 +799,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     position: fixed;
     left: 12px;
     right: 12px;
-    top: calc(70px + env(safe-area-inset-top, 0px));
+    top: calc(72px + env(safe-area-inset-top, 0px));
     z-index: 50;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 12px 14px;
+    padding: 12px 16px;
     border-radius: var(--radius);
     background: var(--danger-bg);
     color: var(--danger-fg);
@@ -766,22 +824,22 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     z-index: 100;
     width: min(420px, 100vw);
     overflow-y: auto;
-    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px calc(20px + env(safe-area-inset-bottom, 0px));
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
     background: var(--bg);
     border-left: 1px solid var(--line);
     box-shadow: var(--shadow);
 }
 .m-sheet[hidden] { display: none; }
-.m-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.m-sheet-head h2 { margin: 0; font-size: 1.3rem; }
+.m-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.m-sheet-head h2 { margin: 0; font-size: var(--fs-5); }
 .m-sheet-group {
-    margin-top: 14px;
+    margin-top: 16px;
     padding: 12px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
 }
-.m-sheet-group h3 { margin: 0 0 10px; font-size: .85rem; color: var(--muted); }
+.m-sheet-group h3 { margin: 0 0 8px; font-size: var(--fs-2); color: var(--muted); }
 .m-setting {
     display: flex;
     align-items: center;
@@ -792,15 +850,15 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 /* A8: notes sit on their own line under the label instead of squeezing it. */
 .m-setting > span, .m-row-btn > span { display: flex; flex-direction: column; min-width: 0; }
-.m-setting small, .m-row-btn small { font-size: .78rem; font-weight: 500; color: var(--muted); }
+.m-setting small, .m-row-btn small { font-size: var(--fs-2); font-weight: 500; color: var(--muted); }
 .m-setting input[type="checkbox"] { width: 28px; height: 28px; accent-color: var(--accent); flex: 0 0 auto; }
 .m-seg { display: inline-flex; align-items: center; gap: 4px; }
 .m-seg button, .m-seg output {
-    min-width: 56px;
+    min-width: 48px;
     min-height: 48px; /* C4: settings segmented controls clear 48px */
     display: inline-grid;
     place-items: center;
-    padding: 0 10px;
+    padding: 0 8px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--surface-2);
@@ -808,7 +866,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .m-seg output { border-color: transparent; background: transparent; min-width: 44px; padding: 0 2px; }
 .m-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
-.m-fkeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.m-fkeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .m-fkeys button {
     min-height: var(--tap);
     border: 1px solid var(--line);
@@ -822,7 +880,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     align-items: center;
     width: 100%;
     min-height: var(--tap);
-    margin-top: 6px;
+    margin-top: 8px;
     padding: 0 12px;
     border: 1px solid var(--line);
     border-radius: 8px;
@@ -832,7 +890,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     text-decoration: none;
     text-align: left;
 }
-.m-about { margin: 16px 2px 0; font-size: .78rem; color: var(--muted); }
+.m-about { margin: 16px 2px 0; font-size: var(--fs-2); color: var(--muted); }
 
 /* ------------------------------------------------------------------ scanner */
 .m-scanner {
@@ -850,14 +908,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     width: min(80vw, 420px);
     height: min(40vw, 200px);
     border: 4px solid var(--accent);
-    border-radius: 14px;
+    border-radius: 16px;
     box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45);
 }
 .m-scanner-hint {
     position: absolute;
     top: calc(24px + env(safe-area-inset-top, 0px));
     margin: 0;
-    padding: 8px 14px;
+    padding: 8px 16px;
     border-radius: 8px;
     background: rgba(0, 0, 0, .7);
     color: #fff;
@@ -886,7 +944,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     transform: translateX(-50%);
     z-index: 310;
     max-width: calc(100vw - 32px);
-    padding: 12px 18px;
+    padding: 12px 16px;
     border-radius: var(--radius);
     background: var(--text);
     color: var(--bg);
@@ -895,6 +953,45 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     pointer-events: none;
 }
 .m-toast[hidden] { display: none; }
+
+/* ------------------------------------------------- capas de vidrio y luz
+   Una sola seccion para las tres capas: cambiar el caracter visual es tocar
+   los tokens --glass-*, --backdrop y --glow-* de cada tema, no estas reglas. */
+.m-card, .m-tile, .m-list-row, .m-action, .m-sheet-group {
+    background: var(--glass-1);
+    border-color: var(--glass-edge);
+    box-shadow: var(--glass-rim);
+}
+.m-list-row { border-left-color: transparent; } /* la barra izquierda es solo de la fila seleccionada */
+.m-topbar, .m-crumbs, .m-keybar {
+    background: var(--glass-2);
+    border-color: var(--glass-edge);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+}
+.m-sheet {
+    background: var(--glass-3);
+    border-color: var(--glass-edge);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+}
+/* Luz ambiental: lo que pide atencion emite luz (campo activo, accion
+   principal, fila seleccionada, error). El resto queda en penumbra. */
+.m-input.is-active { box-shadow: var(--glow-accent); }
+.m-input.is-active:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent), var(--glow-accent); }
+.m-key.is-primary, .m-btn-primary { box-shadow: var(--glow-accent); }
+.m-list-row.is-selected { box-shadow: var(--glow-accent); }
+.m-message.is-error-msg { box-shadow: var(--glow-danger); }
+/* El usuario pide menos transparencia: capas opacas, sin blur. */
+@media (prefers-reduced-transparency: reduce) {
+    :root[data-theme] {
+        --backdrop: var(--bg);
+        --glass-1: var(--surface);
+        --glass-2: var(--surface);
+        --glass-3: var(--bg);
+        --blur: none;
+    }
+}
 
 /* A6: screen-reader-only status ("Pantalla: <titulo>"). */
 .m-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
