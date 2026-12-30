@@ -52,6 +52,10 @@ const REAL = [
     { kind: "list", cursor: [1, 0], rows: ["L3# Seleccionar Inventario", " 000001 01/01/26", " 000002 02/01/26", "", "", "", "", "", "", "", "", "ZZEnter"] },
     { kind: "message", cursor: [1, 0], rows: ["M0#         Info", "No hay preparaciones", "pendientes", "", "", "", "", "", "", "", "", "ZZ"] },
     { kind: "message", cursor: [1, 0], rows: ["ME#         ERROR", "No se ha encontrado un", "constructor adecuado a", "los tipos [class", "java.lang.String] para la", "clase [class", "trf.procesos.Ejemplo", "", "", "", "", "ZZ"] },
+    { kind: "list", cursor: [1, 0], rows: ["L3#    Reorganizacion", "000001 01/01/26 (1 MVD)", "", "", "", "", "", "", "", "", "", "ZZEnter-Selec Clear"] },
+    { kind: "form", cursor: [1, 1], rows: ["W0#    Check terminal", "<                       >", "-------------------------", "", "", "", "", "", "", "", "-------------------------", "ZZ1Limpiar"] },
+    { kind: "form", cursor: [2, 1], rows: ["A0#     Articulo Info", "Codigo:", "[                       ]", "Articulo SGA:", "<                       >", "Descripcion:", "<                       >", "", "", "", "", "ZZ1Fmt 2Dst 3Ubc 4Mas"] },
+    { kind: "message", cursor: [1, 0], rows: ["L1#      Motivo", "No se puede salir sin", "seleccionar Motivo", "", "", "", "", "", "", "", "", "ZZEsc-Salir"] },
     { kind: "form", cursor: [4, 14], rows: ["      Sel.Vehiculo", "", "", "", "Vehiculo:    [          ]", "", "Orden: [                ]", "", "", "", "", "ZZ1Seleccionar Esc-Salir"] },
 ];
 // What production paints: no tag on the title, no "ZZ", keys as "F1-Texto".

@@ -248,6 +248,9 @@
         if (PROMPT_RE.test(before)) return "prompt";
         if (hasFields(rows, 0, BODY_LAST)) return "form";
         if (hasLabeledData(rows, 0, BODY_LAST)) return "form";
+        // A titled screen that shows a <dato> is a read-only form (the scan
+        // check "Check terminal"), never a message: its value must stay visible.
+        if (header.isTitle && hasDataField(rows, BODY_FIRST, BODY_LAST)) return "form";
         // No fields: a selection list, a menu or a message. The L2/L3 tag
         // settles a list where the host sends one; without it the content
         // decides (see isListScreen). Lists go before menus: an item that
@@ -259,21 +262,32 @@
     }
 
     // A cursor-selection list, told without any tag (measured on the real
-    // host, 2026-12-29): every item is painted indented (" 000001 01/01/26"),
-    // and the cursor rests on column 0 of the selected item. A message is
-    // prose from column 0 ("No hay preparaciones"), a menu option too.
+    // host, 2026-12-29/30). The cursor rests on column 0 of the selected
+    // item, and one of two things holds:
+    //   - the status bar offers Enter ("Enter", "Enter-Selec Clear"): the app
+    //     only says so where Enter picks a row;
+    //   - every item is painted indented (" 000001 01/01/26").
+    // A message is prose from column 0 with an empty status bar.
     function isListScreen(rows, cursor) {
         if (!headerInfo(rows).isTitle) return false;
-        var items = 0;
+        var cRow = cursor && cursor.length ? Number(cursor[0]) : -1;
+        if (Number(cursor && cursor[1]) !== 0 || cRow < BODY_FIRST || cRow > BODY_LAST ||
+            !String(rows[cRow] || "").trim()) return false;
+        if (/^(ZZ)?(enter|intro)\b/i.test(String(rows[FOOTER_ROW] || "").trim())) return true;
         for (var r = BODY_FIRST; r <= BODY_LAST; r++) {
             var text = String(rows[r] || "");
-            if (!text.trim()) continue;
-            if (!/^ +\S/.test(text)) return false;
-            items++;
+            if (text.trim() && !/^ +\S/.test(text)) return false;
         }
-        var cRow = cursor && cursor.length ? Number(cursor[0]) : -1;
-        return items > 0 && Number(cursor && cursor[1]) === 0 && cRow >= BODY_FIRST && cRow <= BODY_LAST &&
-            !!String(rows[cRow] || "").trim();
+        return true;
+    }
+
+    function hasDataField(rows, from, to) {
+        for (var r = from; r <= to; r++) {
+            if (/<[^<>]*>/.test(rowText(rows, r)) && tokenize(rowText(rows, r)).some(function (t) {
+                return t.type === "data";
+            })) return true;
+        }
+        return false;
     }
 
     // menu.xml navigation screens: at least two numbered rows ("1 Entradas",

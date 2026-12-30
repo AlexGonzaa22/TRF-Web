@@ -555,6 +555,27 @@ usa como ayuda.
   «ZZEnter».
 - `a11y_audit.py` 0/0, `touch_audit.py`, `contrast_check.py` en verde.
 
+**Segunda pasada (2026-12-30):** recorrido el resto de «Utilidades» (marcas
+nuevas `TA#`, `T1#`, `U1#`, `A0#`, `W0#` y otra lista `L3#`). Dos reglas
+afinadas con lo visto:
+- Una lista puede pintar sus filas desde la columna 0. Lo que la delata es
+  la barra de estado: la app solo ofrece «Enter» («Enter», «Enter-Selec
+  Clear») donde Enter elige una fila. `isListScreen()` acepta cualquiera de
+  las dos señales (pie con Enter, o filas sangradas).
+- Una pantalla con título que muestra un `<dato>` sin campos editables
+  («Check terminal») es un formulario de solo lectura, no un mensaje.
+
+**Comprobación sobre todo lo grabado:** las 44 pantallas reales distintas
+pasadas por el parser tal como llegan y sin marcas → **0 cambian de tipo ni
+de teclas** (script `check_corpus.js` en la carpeta de demo del portátil; las
+pantallas grabadas no se suben: llevan datos del entorno de pruebas).
+
+**Observado y no tocado:** el título «Reorganización» llega como
+«ReorganizaciM-sn». Es la app de ese entorno pintando la tilde en notación
+de terminal sin configuración regional; no es de `/modern2`. En formularios
+con la etiqueta en su propia línea («Descripcion:»), cada fila de dato
+repite la etiqueta.
+
 **Sin comprobar:** el formato de producción solo se ha simulado (quitando las
 marcas a pantallas reales); no se ha podido apagar el parámetro. La tecla F2
 «Listado» no abrió nada en el formulario probado. Faltan por recorrer el
