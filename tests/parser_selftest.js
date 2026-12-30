@@ -68,6 +68,11 @@ for (const s of REAL) {
     assert.strictEqual(P2.headerInfo(rows(s.rows)).isTitle, true, "title row: " + label);
     assert.strictEqual(P2.headerInfo(rows(untag(s.rows))).title, P2.headerInfo(rows(s.rows)).title, "same title: " + label);
 }
+// Brackets inside prose do not turn a message into a form.
+for (const text of ["Cantidad < 5 y > 3", "Pulse <ENTER> para seguir", "Stock <0> insuficiente"]) {
+    assert.strictEqual(P2.classify(rows(["M0#         Info", text]), [1, 0]), "message", text);
+    assert.strictEqual(P2.classify(rows(["            Info", text]), [1, 0]), "message", text);
+}
 // Rows that are NOT a title bar: shell text and bare templates keep row 0 in the body.
 assert.strictEqual(P2.headerInfo(rows({ 0: "Selecciona el branch:" })).isTitle, false);
 assert.strictEqual(P2.headerInfo(rows({ 0: "         Cliente [      ]" })).isTitle, false);

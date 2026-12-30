@@ -568,7 +568,11 @@ afinadas con lo visto:
 **Comprobación sobre todo lo grabado:** las 44 pantallas reales distintas
 pasadas por el parser tal como llegan y sin marcas → **0 cambian de tipo ni
 de teclas** (script `check_corpus.js` en la carpeta de demo del portátil; las
-pantallas grabadas no se suben: llevan datos del entorno de pruebas).
+pantallas grabadas no se suben: llevan datos del entorno de pruebas). Esa
+cifra prueba que el resultado es el **mismo** con y sin marcas, no que el
+tipo sea el correcto: eso se revisó a mano, pantalla por pantalla, con las
+capturas. No se puede repetir desde el repositorio; lo que sí queda en él son
+las estructuras copiadas al selftest.
 
 **Observado y no tocado:** el título «Reorganización» llega como
 «ReorganizaciM-sn». Es la app de ese entorno pintando la tilde en notación

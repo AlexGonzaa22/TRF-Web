@@ -281,11 +281,11 @@
         return true;
     }
 
+    // A row that holds ONLY <dato> fields. Prose that merely contains
+    // brackets ("Stock <0> insuficiente", "Pulse <ENTER>") is still a message.
     function hasDataField(rows, from, to) {
         for (var r = from; r <= to; r++) {
-            if (/<[^<>]*>/.test(rowText(rows, r)) && tokenize(rowText(rows, r)).some(function (t) {
-                return t.type === "data";
-            })) return true;
+            if (/^\s*(<[^<>]*>\s*)+$/.test(rowText(rows, r))) return true;
         }
         return false;
     }
