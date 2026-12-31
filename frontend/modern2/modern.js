@@ -109,7 +109,7 @@
 
     function toggleHostControls(enabled) {
         root.querySelectorAll("input").forEach(function (f) { f.readOnly = !enabled; });
-        root.querySelectorAll("button").forEach(function (b) { b.disabled = !enabled; });
+        root.querySelectorAll("button").forEach(function (b) { b.disabled = !enabled || "offCursor" in b.dataset; });
         keybar.querySelectorAll("button[data-key]").forEach(function (b) { b.disabled = !enabled; });
         if (!enabled && document.activeElement && root.contains(document.activeElement)) {
             document.activeElement.blur();
@@ -197,6 +197,7 @@
     function focusTarget(snapshot) {
         var active = root.querySelector("input.is-active:not([readonly])");
         if (active) return active;
+        if (root.querySelector(".m-sn.is-active")) return null; // the host waits for S/N: typing goes straight to it
         var c = snapshot.cursor || [0, 0];
         var field = root.querySelector('input[data-row="' + c[0] + '"][data-col]:not(.m-no-autofocus)');
         if (field && !field.readOnly) return field;

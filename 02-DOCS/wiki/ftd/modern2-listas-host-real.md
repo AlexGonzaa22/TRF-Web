@@ -157,3 +157,15 @@ resto de «Utilidades» y las pantallas a las que solo se llega con datos.
 - [/modern2: parser sin prefijos, pantalla a plantilla](modern2-template-parser.md) — cómo se interpreta la pantalla
 - [Listas L2/L3: flechas y toque](list-arrows.md) — origen del contrato de listas
 - [Host RF de pruebas y lecciones de diciembre de 2026](../host-rf-de-pruebas.md) — cómo entrar en el host real
+
+## S1. S y N solo responden en su campo ✅ (2026-12-31)
+**Problema:** los botones S y N de «Recepcionar (S/N)» enviaban la letra donde
+estuviera el cursor del host. El servidor no usa la posición que manda el
+navegador, así que con el cursor en «Pedido» la S se escribía en «Pedido».
+**Desarrollo:** `createSNControl()` los deja apagados hasta que el cursor del
+host está en su campo (`cursorOn()`, la misma regla que marca el campo activo).
+El operario avanza con Aceptar. Una reconexión no los enciende. Cuando el host
+espera la S, ningún otro campo toma el foco: lo que se teclea va directo.
+**Verificado:** `tests/modern2_list.py`; sin el arreglo la prueba falla porque
+los botones envían la letra fuera de su campo.
+**Sin comprobar:** el host real. El usuario decidió no contestar S allí.

@@ -496,6 +496,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-sn-btn.is-yes { border-color: var(--ok); color: var(--ok); }
 .m-sn-btn.is-no { border-color: var(--danger); color: var(--danger); }
 .m-sn-btn:active { transform: scale(.97); }
+.m-sn.is-active .m-sn-btn { box-shadow: var(--glow-accent); }
 
 /* Group row with a head label ("Envase [   ]-[          ]", "Pasillo D[ ] / H[ ]"):
    label + sub + all inputs on ONE flex line — one template row, one display row.

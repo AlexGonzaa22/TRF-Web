@@ -65,7 +65,7 @@ Modern2 mira qué hay en la pantalla y decide cómo mostrarla. No necesita que e
   <tr>
     <td valign="top"><b>Menús.</b> Cada opción es un botón que envía su número.</td>
     <td valign="top"><b>Listas.</b> Un toque marca la fila y el segundo la elige. La selección la lleva el host.</td>
-    <td valign="top"><b>Formularios.</b> El campo activo se ilumina. Las teclas de función que anuncia el host son botones.</td>
+    <td valign="top"><b>Formularios.</b> El campo activo se ilumina. Las teclas de función son botones, y S y N se encienden cuando toca responder.</td>
   </tr>
   <tr>
     <td><img src="02-DOCS/wiki/ftd/img/readme/m2-error.webp" alt="Aviso rojo: Referencia 999 no existe, con los campos bordeados en rojo"></td>
