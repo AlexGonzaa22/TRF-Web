@@ -456,7 +456,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     border-color: var(--danger);
     border-width: 3px;
 }
-.m-message.is-error-msg { border-color: var(--danger); }
+/* On a form taller than the screen the error stays pinned above the key bar. */
+.m-message.is-error-msg { border-color: var(--danger); position: sticky; bottom: 0; z-index: 5; }
 /* V3: shape + color — the error is recognisable without reading red. */
 .m-message.is-error-msg::before { content: "⚠ "; }
 
@@ -508,6 +509,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .m-row.m-group-row:has(> .m-label) > .m-label { flex: 0 0 auto; align-self: center; }
 .m-row.m-group-row:has(> .m-label) > .m-sub { flex: 0 0 auto; align-self: center; }
 .m-row.m-group-row:has(> .m-label) > .m-pair-line { flex: 1 1 auto; min-width: 0; }
+/* The values under a field are rows of their own on the host: below it, full
+   width. Beside it they squeezed the input and cut a 13-digit code. */
+.m-row.m-group-row:has(> .m-group-values) { flex-wrap: wrap; }
+.m-row.m-group-row:has(> .m-group-values):has(> .m-label) > .m-pair-line { flex-basis: 50%; }
 .m-row.m-group-row:has(> .m-label) > .m-group-values { flex-basis: 100%; }
 @media (max-width: 320px) {
     .m-row.m-group-row:has(> .m-label) { flex-wrap: wrap; }

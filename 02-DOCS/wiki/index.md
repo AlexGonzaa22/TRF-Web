@@ -6,6 +6,7 @@ Index of `02-DOCS/wiki/` content. One line per artifact, newest work first.
 
 | Artifact | Path |
 | --- | --- |
+| FTD — README visual con capturas y vídeo de Modern2 (done 2026-12-31) | [ftd/readme-visual.md](ftd/readme-visual.md) |
 | FTD — /modern: una fila de plantilla = una línea; etiqueta izquierda, campo derecha (done 2026-12-24, host real OK) | [ftd/modern-row-layout.md](ftd/modern-row-layout.md) |
 | Spec — App Android WebView (Zebra; ESC por Atrás, mantener = cambiar URL, barras ocultas; approved) | [sdd/specs/android-webview-app.md](sdd/specs/android-webview-app.md) |
 | FTD — Campo prellenado: ENTER o solo lo añadido en /modern y Velocity (done 2026-12-18, host real OK) | [ftd/modern-prefilled-field.md](ftd/modern-prefilled-field.md) |
