@@ -153,6 +153,22 @@ try:
         selected(19)
         page.keyboard.press("Enter")             # host: ENTER on a row = choose it
         kind("menu")
+        # A field followed by description rows keeps room for a 13-digit code
+        # beside its label, and an error is on screen even on a tall form.
+        page.set_viewport_size({"width": 380, "height": 640})
+        geo = page.evaluate("""() => {
+            const rows = Array(25).fill('');
+            Object.assign(rows, { 0: 'E5#    Recibir linea', 1: 'Referencia[8400001234567]', 2: '<CUADERNO A5 RAYAS      >', 3: '<TAPA DURA AZUL         >',
+                4: '-------------------------', 5: 'Pedida       <240       >', 6: 'Recibida     [          ]', 7: 'Lote         [          ]',
+                8: 'Ubicacion    <A-01-03   >', 10: 'Confirmar(S/N)        [ ]', 11: '#Referencia no existe' });
+            const root = document.getElementById('screen');
+            WebTRFParser.render(root, { rows, cursor: [1, 11] }, {});
+            root.scrollTop = 0;
+            const box = (q) => root.querySelector(q).getBoundingClientRect(), i = root.querySelector('.m-input');
+            return { cut: i.scrollWidth - i.clientWidth, sameLine: box('.m-label').bottom > box('.m-input').top,
+                     tall: root.scrollHeight > root.clientHeight, below: box('.m-message').bottom - root.getBoundingClientRect().bottom };
+        }""")
+        assert geo["tall"] and geo["cut"] <= 0 and geo["sameLine"] and geo["below"] <= 0, geo
         assert not errors, errors
         browser.close()
     print("modern2 list OK")
