@@ -40,3 +40,9 @@ El usuario pidió mejoras a criterio del agente (2026-12-03). Se eligen dos:
 
 ## Next
 Probar en el host real (pitido y vibración en un móvil) y hacer commit cuando el usuario lo decida.
+
+## Related
+
+- [Renderizadores: robustez, fidelidad y limpieza](renderers-hardening.md) — trabajo del mismo día sobre los mismos renderizadores
+- [/modern v2: interfaz de almacén + lanzador de bandeja](modern-v2-warehouse-ui.md) — reutiliza rf-operator.js
+- [Modern2 — Mejoras mobile-first (backlog vivo)](modern2-mejoras.md) — mejoras posteriores en /modern2

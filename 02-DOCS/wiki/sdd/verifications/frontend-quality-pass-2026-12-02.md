@@ -54,3 +54,9 @@ navigation.
 | 2026-12-02 | T001 | baselines recorded (above) | PASS |
 | 2026-12-02 | T005 | frozen-file sha256 re-checked == T001 baseline | PASS |
 | 2026-12-02 | T007 | `node --check` ×4 exit 0 · `py_compile` exit 0 · `main.py --help` exit 0 | PASS |
+
+## Related
+
+- [Spec — Frontend quality pass](../specs/frontend-quality-pass.md) — criterios de aceptación que se comprueban
+- [Plan — Frontend quality pass](../plans/frontend-quality-pass.md) — plan
+- [Progress — frontend-quality-pass](../progress/frontend-quality-pass.md) — registro de tareas

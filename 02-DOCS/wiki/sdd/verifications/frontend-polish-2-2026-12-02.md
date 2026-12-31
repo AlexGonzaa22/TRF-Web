@@ -35,3 +35,8 @@ Mode: pre-commit, on the exact staged content (`git checkout-index` → `tmp/sna
 - `git revert <polish-2 commit sha>`; frontend-only, no backend/wire/data change.
 
 ## Verdict: PASS — ready to commit; live phone check of copy remains with the operator.
+
+## Related
+
+- [Spec — Frontend polish 2](../specs/frontend-polish-2.md) — criterios de aceptación que se comprueban
+- [Plan — Frontend polish 2](../plans/frontend-polish-2.md) — plan

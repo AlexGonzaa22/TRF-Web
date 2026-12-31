@@ -10,7 +10,7 @@ status: done
 El usuario pidió (2026-12-04) un lavado de cara completo: app más sencilla e intuitiva para almacén, con las funciones que hoy se piden a un terminal RF, e instalable por un usuario no técnico. Telnet a WSL se mantiene (primera versión).
 
 ## Scope
-- `frontend/web_trf_parser.js` (reescrito): `classify()` + renderizadores por tipo de pantalla. Prefijo `MU#` → mosaico; `L2#/L3#` → lista; otro prefijo → formulario. Sin prefijo (heurística): `->` → lista `pointer`; cursor tras `login:`/`Password:`/`Usuario:` → `prompt` (contraseña oculta); con campos → formulario; resto → `terminal` + caja de texto. Formularios: etiqueta encima, `<dato>` como valor, «Clave: valor» como ficha, campo del cursor resaltado, teclado numérico si la etiqueta es de cantidad.
+- `frontend/web_trf_parser.js` (reescrito): `classify()` + renderizadores por tipo de pantalla. Prefijo `MU#` → mosaico; `L2#/L3#` → lista; otro prefijo → formulario. Sin prefijo (heurística): `->` → lista `pointer`; cursor tras `login:`, `Usuario:` o `Password` → `prompt` (contraseña oculta); con campos → formulario; resto → `terminal` + caja de texto. Formularios: etiqueta encima, `<dato>` como valor, «Clave: valor» como ficha, campo del cursor resaltado, teclado numérico si la etiqueta es de cantidad.
 - `frontend/modern.html|js|css` (reescritos): barra superior (estado, título, cámara, Ajustes), barra inferior fija (Volver/▲▼/Teclado/Aceptar), hoja de Ajustes (F1–F8, TAB, BORRAR, flechas, tema, texto, pantalla encendida, avisos, teclado numérico, cámara por campo, copiar, texto bruto, vista clásica), banner de desconexión, destello rojo en error.
 - `frontend/rf-scanner.js` (nuevo): cámara con `BarcodeDetector` nativo.
 - `frontend/manifest.json`, `icon.svg` (nuevos): icono y «añadir a inicio».
@@ -43,3 +43,11 @@ El usuario pidió (2026-12-04) un lavado de cara completo: app más sencilla e i
 1. Ejecutar `Instalar.bat` en el PC y validar el icono/configuración.
 2. Probar contra el TRF real en WSL (`launch_trf_web_server_debug.bat` o el lanzador con usuario `a`) y revisar pantallas sin prefijo reales.
 3. Para cámara y wake lock en móviles: servir por HTTPS (proxy inverso con certificado interno).
+
+## Related
+
+- [Decisions log (append-only)](../sdd/decisions.md) — entrada 2026-12-04: por qué se diseñó así
+- [FTD — /modern: una fila de plantilla = una fila web](modern-row-layout.md) — reemplaza la disposición «etiqueta sobre campo»
+- [/modern2: parser sin prefijos, pantalla a plantilla](modern2-template-parser.md) — la evolución sin prefijos, /modern2
+- [Listas L2/L3: flechas y toque](list-arrows.md) — contrato de listas que conserva
+- [Operario: conservar lo tecleado y aviso de error](operator-input-and-alerts.md) — avisos de error que sigue usando

@@ -16,3 +16,9 @@ Petición del usuario (2026-12-18): cada fila de la plantilla se ve como una fil
 
 ## Next
 Fila 0 sin prefijo se usa como título (comportamiento previo, fuera de alcance).
+
+## Related
+
+- [/modern v2: interfaz de almacén + lanzador de bandeja](modern-v2-warehouse-ui.md) — su disposición «etiqueta sobre campo» queda reemplazada por esta
+- [Harness decisions](../harness/decisions.md) — decisión del 2026-12-18/24
+- [/modern2: parser sin prefijos, pantalla a plantilla](modern2-template-parser.md) — la otra vista, /modern2

@@ -1,5 +1,7 @@
 # Decisions log (append-only)
 
+Related: [reglas](constitution.md) · [spec quality pass](specs/frontend-quality-pass.md) · [plan](plans/frontend-quality-pass.md) · [analyze](analysis/frontend-quality-pass.md) · [spec polish 2](specs/frontend-polish-2.md) · [/modern v2](../ftd/modern-v2-warehouse-ui.md) · [harness 5](specs/rsc-harness-5.md) · [decisiones del harness](../harness/decisions.md)
+
 Every significant decision: date, options considered, the why. Newest first.
 
 ## 2026-12-02 — Spec `frontend-polish-2` clarified (phase `clarify`)

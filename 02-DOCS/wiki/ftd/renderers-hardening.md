@@ -56,3 +56,9 @@ Verify por tarea, 2026-12-03, antes del commit:
 
 ## Next
 Commit hecho (2026-12-03). Pendiente: probar ESC en `/` contra el host real.
+
+## Related
+
+- [Listas L2/L3: flechas y toque](list-arrows.md) — prueba de listas usada como regresión
+- [Operario: conservar lo tecleado y aviso de error](operator-input-and-alerts.md) — siguiente cambio sobre los mismos archivos
+- [TRF-Web — Constitution](../sdd/constitution.md) — reglas sobre el script Velocity congelado

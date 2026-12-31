@@ -39,3 +39,9 @@ Causa, sacada del log `--debug-io` del host real (2026-12-17): `/modern` enviaba
 ## Next
 - Validado con el host real.
 - Pendiente: un valor rellenado que se **edita o sustituye** (no solo ampliado) aún se envía entero. Antes hay que comprobar si el host acepta borrar con BACKSPACE (`\x7f`).
+
+## Related
+
+- [/modern2: parser sin prefijos, pantalla a plantilla](modern2-template-parser.md) — /modern2 ya traía el mismo arreglo (etapa 1)
+- [Harness decisions](../harness/decisions.md) — por qué se envía solo lo añadido
+- [Host RF de pruebas y lecciones de diciembre de 2026](../host-rf-de-pruebas.md) — cómo entrar en el host real

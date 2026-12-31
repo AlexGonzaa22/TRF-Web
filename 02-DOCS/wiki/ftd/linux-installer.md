@@ -30,3 +30,9 @@ Desplegar TRF Web en el servidor Linux donde corre el TRF (lanzado con su `run.s
 
 ## Next
 Ejecutarlo en el servidor real y marcar la última casilla.
+
+## Related
+
+- [Spec — App Android WebView para TRF Web](../sdd/specs/android-webview-app.md) — los terminales Zebra abren por http el servidor que instala este script
+- [/modern v2: interfaz de almacén + lanzador de bandeja](modern-v2-warehouse-ui.md) — el lanzador de bandeja, la alternativa en Windows
+- [Harness decisions](../harness/decisions.md) — decisiones de despliegue del 2026-12-18/24

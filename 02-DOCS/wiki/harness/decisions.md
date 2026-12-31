@@ -1,5 +1,7 @@
 # Harness decisions
 
+Related: [decisiones SDD](../sdd/decisions.md) · [progreso quality pass](../sdd/progress/frontend-quality-pass.md) · [spec polish 2](../sdd/specs/frontend-polish-2.md) · [valor prellenado](../ftd/modern-prefilled-field.md) · [layout de /modern](../ftd/modern-row-layout.md) · [app Android](../sdd/specs/android-webview-app.md) · [/modern2](../ftd/modern2-mejoras.md)
+
 - Accepted plan `19e92c683bbb1584b5afda8cbb3c766f5f7522f8b52686fbfe0f984f2c7e00b8`.
 - Project kind: software.
 - SDD: selected.

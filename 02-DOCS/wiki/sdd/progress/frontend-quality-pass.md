@@ -1,5 +1,7 @@
 # Progress — frontend-quality-pass
 
+Related: [spec](../specs/frontend-quality-pass.md) · [plan y tareas](../plans/frontend-quality-pass.md) · [analyze](../analysis/frontend-quality-pass.md) · [verificación](../verifications/frontend-quality-pass-2026-12-02.md) · [decisiones](../decisions.md)
+
 Append-only task ledger (ASDD stage 4). Source of truth across compaction and
 restarts: a task recorded `status: complete` here is DONE — never re-dispatch it.
 

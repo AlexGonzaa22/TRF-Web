@@ -47,3 +47,10 @@ Antes el backend enviaba siempre SS3 (`ESC O B`). El host no activa DECCKM, así
 
 ## Next
 Commit pendiente de decisión del usuario.
+
+## Related
+
+- [Renderizadores: robustez, fidelidad y limpieza](renderers-hardening.md) — su regresión reutiliza la prueba de listas de esta página
+- [/modern v2: interfaz de almacén + lanzador de bandeja](modern-v2-warehouse-ui.md) — conserva el contrato: toque = flechas al host
+- [Modern2 — Listas y pantallas del host real](modern2-listas-host-real.md) — L1 y H4: las listas en /modern2
+- [Host RF de pruebas y lecciones de diciembre de 2026](../host-rf-de-pruebas.md) — cómo entrar en el host real

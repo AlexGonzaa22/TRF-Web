@@ -84,3 +84,9 @@ Ninguno. Decidido por el usuario (2026-12-18): terminales Zebra pero vale para c
 - 2026-12-18 — El usuario pide que no se vea la barra inferior de Android (Atrás/Inicio/Apps): se vuelve a ocultar cada vez que reaparece. Bloqueo total solo vía MDM (fuera de alcance).
 - 2026-12-18 — Criterio 4 validado por el usuario en un Zebra («Barra oculta»), APK de 5cef558.
 - 2026-12-18 — El usuario pide que mantener ESC (además de Atrás) abra el cambio de URL. ESC físico se intercepta como Atrás y se envía al soltar.
+
+## Related
+
+- [TRF-Web — Constitution](../constitution.md) — reglas del proyecto
+- [Harness decisions](../../harness/decisions.md) — por qué WebView y no flags de Chrome o PWA
+- [Instalador para servidor Linux](../../ftd/linux-installer.md) — el servidor que abren los terminales

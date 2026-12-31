@@ -73,3 +73,10 @@ Filas `Desde:Al< > Ps< > Es< >` / `Hasta:…` / `Tr< > El< > Pr< >` → bloque `
 1. Punto 1: filas de etiqueta vacía en s_entlin.
 2. Opciones revertidas `Texto - N` (s_config).
 3. Captura real de lista F para listas sin prefijo.
+
+## Related
+
+- [Modern2 — Mejoras mobile-first (backlog vivo)](modern2-mejoras.md) — mejoras de la misma vista /modern2
+- [/modern v2: interfaz de almacén + lanzador de bandeja](modern-v2-warehouse-ui.md) — la versión con prefijos de la que parte
+- [/modern y Velocity: el campo rellenado por el host se reenviaba ("Pedido no existe")](modern-prefilled-field.md) — el mismo arreglo del campo prellenado en /modern y Velocity
+- [Host RF de pruebas y lecciones de diciembre de 2026](../host-rf-de-pruebas.md) — host real para capturar pantallas
