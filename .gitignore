@@ -69,3 +69,8 @@ tmp/modern2/a11y-web.log
 .claude/commands/resume-session.md
 .claude/commands/rsc-ship.md
 .claude/commands/save-session.md
+
+# rsc-brain:start
+# The wiki of this project lives in RSC Brain: http://localhost:8090 (trf-web).
+# To get its documents: npx @ericrisco/rsc@latest brain connect
+# rsc-brain:end
