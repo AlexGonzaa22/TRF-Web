@@ -169,6 +169,31 @@ try:
                      tall: root.scrollHeight > root.clientHeight, below: box('.m-message').bottom - root.getBoundingClientRect().bottom };
         }""")
         assert geo["tall"] and geo["cut"] <= 0 and geo["sameLine"] and geo["below"] <= 0, geo
+        # S/N only work while the host cursor is on their field, also after a
+        # reconnection; then no other input takes the focus.
+        sn = page.evaluate("""() => {
+            const rows = Array(25).fill('');
+            Object.assign(rows, { 0: 'E2#  Seleccionar Albaran', 2: 'Su.Albaran   [0000104025]', 10: 'Recepcionar(S/N)      [ ]' });
+            const root = document.getElementById('screen'), draw = (cursor) => {
+                const sent = [];
+                WebTRFParser.render(root, { rows, cursor }, { send: m => sent.push(m.text) });
+                root.querySelectorAll('.m-sn-btn').forEach(b => b.click());
+                return sent;
+            };
+            return { away: draw([2, 14]), on: draw([10, 23]) };
+        }""")
+        assert sn == {"away": [], "on": ["S", "N"]}, sn
+        snap = lambda r, c: page.evaluate("""(cursor) => {
+            const rows = Array(25).fill('');
+            Object.assign(rows, { 0: 'E2#  Seleccionar Albaran', 2: 'Su.Albaran   [0000104025]', 10: 'Recepcionar(S/N)      [ ]' });
+            rfSocket.onmessage({ data: JSON.stringify({ type: 'screen', rows, cursor }) });
+            return { off: document.querySelectorAll('.m-sn-btn:disabled').length, focus: document.activeElement.tagName };
+        }""", [r, c])
+        assert snap(10, 23) == {"off": 0, "focus": "BODY"}
+        assert snap(2, 14) == {"off": 2, "focus": "INPUT"}
+        # the socket drops and comes back before the host repaints
+        assert page.evaluate("""() => { rfSocket.onclose({}); rfSocket.onopen();
+            return [document.querySelectorAll('.m-sn-btn:disabled').length, document.querySelector('.m-input').readOnly]; }""") == [2, False]
         assert not errors, errors
         browser.close()
     print("modern2 list OK")

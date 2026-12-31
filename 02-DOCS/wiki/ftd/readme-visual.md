@@ -27,6 +27,6 @@ El usuario pidió (2026-12-31) un README moderno y llamativo que presente las tr
 - Los dos arreglos en el host real.
 
 ## Next
-Los botones S y N envían la letra donde esté el cursor del host, no a su campo: el servidor ignora `row` y `col`. Si el operario toca S con el cursor en otro campo, la letra se escribe allí. Falta decidir la solución; en el host real no se ha probado S.
+Nada pendiente. Los botones S y N, vistos al grabar, se arreglaron después: ver S1 en [pantallas del host real](modern2-listas-host-real.md).
 
 Relacionado: [diseño visual](modern2-visual-accesibilidad.md) · [pantallas del host real](modern2-listas-host-real.md)

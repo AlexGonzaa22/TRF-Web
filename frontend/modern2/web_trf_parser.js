@@ -353,14 +353,23 @@
 
     // S/N confirmation: one character, S or N. Rendered as two buttons that
     // send the letter straight to the host — no keyboard, no ambiguity.
+    // The host writes it at ITS cursor, so they work only while the cursor is
+    // on this field; anywhere else "S" would land in another field.
     function createSNControl(pair, rowIndex, ctx) {
         var box = el("div", "m-sn");
         box.setAttribute("role", "group");
         box.setAttribute("aria-label", pair.label || "Confirmar");
+        var here = cursorOn(pair.field, rowIndex, ctx);
+        box.classList.toggle("is-active", here);
         ["S", "N"].forEach(function (letter) {
             var button = el("button", "m-sn-btn", letter);
             button.type = "button";
             button.classList.add(letter === "S" ? "is-yes" : "is-no");
+            if (!here) {
+                button.disabled = true;
+                button.dataset.offCursor = ""; // reconnecting must not enable it
+                button.title = "Avanza con Aceptar hasta este campo";
+            }
             button.addEventListener("click", function () {
                 ctx.send({ type: "text", text: letter, row: rowIndex, col: pair.field.start, submit: true });
             });
@@ -382,6 +391,12 @@
     // Accessible name of a field: its label plus the range sub-label ("Zona H").
     function fieldName(label, sub) {
         return [label, sub].filter(Boolean).join(" ");
+    }
+
+    // Is the host cursor on this field?
+    function cursorOn(token, rowIndex, ctx) {
+        return ctx.cursorRow === rowIndex && ctx.cursorCol >= token.start - 1 &&
+            ctx.cursorCol <= token.start + token.width;
     }
 
     function createInput(token, rowIndex, label, ctx) {
@@ -412,10 +427,7 @@
         // Placeholder only when empty: prefilled date fields carry the shape
         // ("  /  /") as their value, so the hint would never be visible.
         if (kb.placeholder && !field.value) field.setAttribute("placeholder", kb.placeholder);
-        if (ctx.cursorRow === rowIndex && ctx.cursorCol >= token.start - 1 &&
-            ctx.cursorCol <= token.start + token.width) {
-            field.classList.add("is-active");
-        }
+        if (cursorOn(token, rowIndex, ctx)) field.classList.add("is-active");
         field.addEventListener("keydown", function (event) {
             if (event.key !== "Enter") return;
             event.preventDefault();
